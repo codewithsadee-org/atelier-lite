@@ -1,7 +1,7 @@
 import { ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 
 export default function Page() {
   return (
@@ -17,13 +17,15 @@ export default function Page() {
           Clean lines, soft neutrals, and simple silhouettes for the everyday
           wardrobe.
         </p>
-        <Button
-          render={<Link href='/shop' />}
-          nativeButton={false}
-          className='mt-8 h-11 gap-3 rounded-none px-5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring motion-reduce:transition-none motion-reduce:active:translate-y-0'
+        <Link
+          href='/shop'
+          className={buttonVariants({
+            className:
+              'mt-8 h-11 gap-3 rounded-none px-5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring motion-reduce:transition-none motion-reduce:active:translate-y-0',
+          })}
         >
           Shop collection <ArrowUpRight aria-hidden='true' />
-        </Button>
+        </Link>
       </section>
 
       <section
