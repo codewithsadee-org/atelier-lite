@@ -1,30 +1,41 @@
-import { Geist, Geist_Mono, Inter } from "next/font/google"
+import type { Metadata } from 'next';
+import { Cormorant_Garamond, Inter } from 'next/font/google';
 
-import "./globals.css"
-import { ThemeProvider } from "@/components/theme-provider"
-import { cn } from "@/lib/utils";
+import { SiteFooter } from '@/components/layout/site-footer';
+import { SiteHeader } from '@/components/layout/site-header';
 
-const inter = Inter({subsets:['latin'],variable:'--font-sans'})
+import './globals.css';
 
-const fontMono = Geist_Mono({
-  subsets: ["latin"],
-  variable: "--font-mono",
-})
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
+
+const cormorant = Cormorant_Garamond({
+  subsets: ['latin'],
+  weight: 'variable',
+  style: ['normal', 'italic'],
+  variable: '--font-cormorant',
+});
+
+export const metadata: Metadata = {
+  title: 'Atelier — A study in simplicity',
+  description:
+    'Atelier is a contemporary fashion concept shaped by clean lines, soft neutrals, and simple silhouettes.',
+};
 
 export default function RootLayout({
   children,
 }: Readonly<{
-  children: React.ReactNode
+  children: React.ReactNode;
 }>) {
   return (
     <html
-      lang="en"
-      suppressHydrationWarning
-      className={cn("antialiased", fontMono.variable, "font-sans", inter.variable)}
+      lang='en'
+      className={`${inter.variable} ${cormorant.variable}`}
     >
-      <body>
-        <ThemeProvider>{children}</ThemeProvider>
+      <body className='flex min-h-svh flex-col antialiased'>
+        <SiteHeader />
+        <main className='flex-1'>{children}</main>
+        <SiteFooter />
       </body>
     </html>
-  )
+  );
 }
