@@ -23,6 +23,11 @@ export function MobileNavigation({
   return (
     <div
       className='md:hidden'
+      onBlur={(event) => {
+        if (open && !event.currentTarget.contains(event.relatedTarget)) {
+          setOpen(false);
+        }
+      }}
       onKeyDown={(event) => {
         if (open && event.key === 'Escape') {
           event.preventDefault();
