@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" fill="none">
+  <rect width="600" height="800" fill="#EDE7DE"/>
+  <rect x="28" y="28" width="544" height="744" stroke="#3A332C" stroke-opacity="0.22" stroke-width="1"/>
+  <text x="52" y="64" fill="#3A332C" fill-opacity="0.58" font-family="Georgia, serif" font-size="13" letter-spacing="3">ATELIER — PLEAT STUDY</text>
+  <text x="548" y="64" text-anchor="end" fill="#3A332C" fill-opacity="0.48" font-family="Inter, Arial, sans-serif" font-size="11" letter-spacing="2">07 / B</text>
+  
+    <rect x="130" y="160" width="340" height="480" fill="#3D3834" stroke="#24201D" stroke-width="1.5"/>
+    <rect x="130" y="160" width="340" height="58" fill="#332F2B" stroke="#24201D" stroke-width="1.5"/>
+    <line x1="300" y1="218" x2="300" y2="420" stroke="#F1EBE2" stroke-opacity="0.45" stroke-width="1.6"/>
+    <line x1="214" y1="218" x2="198" y2="640" stroke="#F1EBE2" stroke-opacity="0.38" stroke-width="1.6"/>
+    <line x1="252" y1="218" x2="244" y2="460" stroke="#F1EBE2" stroke-opacity="0.26" stroke-width="1.3"/>
+    <line x1="386" y1="218" x2="402" y2="640" stroke="#F1EBE2" stroke-opacity="0.38" stroke-width="1.6"/>
+    <line x1="348" y1="218" x2="356" y2="460" stroke="#F1EBE2" stroke-opacity="0.26" stroke-width="1.3"/>
+    <circle cx="322" cy="189" r="8" fill="#57514C" stroke="#F1EBE2" stroke-opacity="0.45" stroke-width="1.2"/>
+  
+  <line x1="52" y1="736" x2="548" y2="736" stroke="#3A332C" stroke-opacity="0.18" stroke-width="1"/>
+  <text x="52" y="756" fill="#3A332C" fill-opacity="0.46" font-family="Inter, Arial, sans-serif" font-size="10" letter-spacing="2.5">COLLECTION 01</text>
+  <text x="548" y="756" text-anchor="end" fill="#3A332C" fill-opacity="0.46" font-family="Inter, Arial, sans-serif" font-size="10" letter-spacing="2">STUDY</text>
+</svg>

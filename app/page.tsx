@@ -1,9 +1,13 @@
 import { ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 
+import { ProductGrid } from '@/components/products/product-grid';
 import { buttonVariants } from '@/components/ui/button';
+import { getFeaturedProducts } from '@/features/catalogue/helpers';
 
 export default function Page() {
+  const featuredProducts = getFeaturedProducts();
+
   return (
     <div className='mx-auto max-w-7xl px-6 sm:px-10 lg:px-16'>
       <section className='flex flex-col items-center px-2 py-20 text-center sm:py-24 lg:py-28'>
@@ -30,28 +34,44 @@ export default function Page() {
 
       <section
         aria-labelledby='featured-heading'
-        className='grid gap-10 border border-border bg-secondary px-6 py-8 sm:grid-cols-[1fr_2fr] sm:items-end sm:px-10 sm:py-12 lg:px-14'
+        className='border-t border-border py-12 sm:py-16'
       >
-        <p className='self-start border-t border-accent-foreground pt-3 text-xs font-medium tracking-[0.18em] text-accent-foreground uppercase sm:w-fit sm:pr-6'>
-          Featured collection
-        </p>
-        <div>
-          <h2
-            id='featured-heading'
-            className='font-heading text-4xl leading-none font-medium sm:text-5xl'
+        <div className='flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between'>
+          <div>
+            <p className='text-xs font-medium tracking-[0.18em] text-accent-foreground uppercase'>
+              Featured collection
+            </p>
+            <h2
+              id='featured-heading'
+              className='mt-2 font-heading text-4xl leading-none font-medium sm:text-5xl'
+            >
+              The first collection
+            </h2>
+          </div>
+          <Link
+            href='/shop'
+            className='inline-flex items-center gap-1.5 text-xs font-medium tracking-[0.16em] text-foreground underline underline-offset-4 hover:text-accent-foreground uppercase'
           >
-            The first collection
-          </h2>
-          <p className='mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base'>
-            Pieces from the debut collection will appear here when the catalogue
-            opens.
-          </p>
+            View all pieces
+            <ArrowUpRight
+              aria-hidden='true'
+              className='size-4'
+            />
+          </Link>
+        </div>
+
+        <div className='mt-8 sm:mt-10'>
+          <ProductGrid
+            products={featuredProducts}
+            columns={4}
+            headingLevel='h3'
+          />
         </div>
       </section>
 
       <section
         aria-labelledby='about-heading'
-        className='mx-auto max-w-xl py-16 text-center sm:py-24'
+        className='mx-auto max-w-xl border-t border-border py-16 text-center sm:py-24'
       >
         <h2
           id='about-heading'
