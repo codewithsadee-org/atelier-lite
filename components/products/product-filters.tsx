@@ -53,7 +53,9 @@ export function ProductFilters({
 
   if (initialQuery !== prevInitialQuery) {
     setPrevInitialQuery(initialQuery);
-    setQuery(initialQuery);
+    if (query.trim() !== initialQuery) {
+      setQuery(initialQuery);
+    }
   }
 
   useEffect(() => {
