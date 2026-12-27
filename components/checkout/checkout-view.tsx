@@ -10,6 +10,13 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { useCart } from '@/features/cart/cart-context';
 import { formatMoney } from '@/lib/money';
 
+const CHECKOUT_KEY_STORAGE_KEY = 'atelier_checkout_key_v1';
+
+type StoredCheckoutKey = {
+  signature: string;
+  key: string;
+};
+
 function generateCheckoutKey(): string {
   if (
     typeof crypto !== 'undefined' &&
@@ -18,6 +25,39 @@ function generateCheckoutKey(): string {
     return `chk_${crypto.randomUUID().replaceAll('-', '')}`;
   }
   return `chk_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
+}
+
+function readStoredCheckoutKey(): StoredCheckoutKey | null {
+  try {
+    const raw = window.sessionStorage.getItem(CHECKOUT_KEY_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<StoredCheckoutKey>;
+    if (
+      typeof parsed?.signature === 'string' &&
+      typeof parsed?.key === 'string' &&
+      parsed.key.length >= 8
+    ) {
+      return { signature: parsed.signature, key: parsed.key };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredCheckoutKey(entry: StoredCheckoutKey | null): void {
+  try {
+    if (!entry) {
+      window.sessionStorage.removeItem(CHECKOUT_KEY_STORAGE_KEY);
+    } else {
+      window.sessionStorage.setItem(
+        CHECKOUT_KEY_STORAGE_KEY,
+        JSON.stringify(entry),
+      );
+    }
+  } catch {
+    // Ignore storage unavailability (e.g. private browsing restrictions).
+  }
 }
 
 export function CheckoutView() {
@@ -47,19 +87,34 @@ export function CheckoutView() {
     [lines],
   );
 
-  const keyStateRef = useRef<{ signature: string; key: string } | null>(null);
+  const keyStateRef = useRef<StoredCheckoutKey | null>(null);
 
   function getCheckoutKeyForCurrentCart(): string {
     if (
-      !keyStateRef.current ||
-      keyStateRef.current.signature !== cartSignature
+      keyStateRef.current &&
+      keyStateRef.current.signature === cartSignature
     ) {
-      keyStateRef.current = {
-        signature: cartSignature,
-        key: generateCheckoutKey(),
-      };
+      return keyStateRef.current.key;
     }
-    return keyStateRef.current.key;
+
+    const stored = readStoredCheckoutKey();
+    if (stored && stored.signature === cartSignature) {
+      keyStateRef.current = stored;
+      return stored.key;
+    }
+
+    const nextEntry: StoredCheckoutKey = {
+      signature: cartSignature,
+      key: generateCheckoutKey(),
+    };
+    keyStateRef.current = nextEntry;
+    writeStoredCheckoutKey(nextEntry);
+    return nextEntry.key;
+  }
+
+  function clearStoredCheckoutKey() {
+    keyStateRef.current = null;
+    writeStoredCheckoutKey(null);
   }
 
   async function handlePlaceDemoOrder() {
@@ -99,7 +154,7 @@ export function CheckoutView() {
 
       if (!response.ok || !payload?.order?.id) {
         if (response.status === 409) {
-          keyStateRef.current = null;
+          clearStoredCheckoutKey();
         }
         setErrorMessage(
           payload?.error ??
@@ -110,6 +165,7 @@ export function CheckoutView() {
       }
 
       setIsRedirecting(true);
+      clearStoredCheckoutKey();
       consumePurchasedLines(submittedItems);
       router.replace(
         `/checkout/success/${encodeURIComponent(payload.order.id)}`,
