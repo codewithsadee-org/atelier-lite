@@ -1,8 +1,11 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { useCart } from '@/features/cart/cart-context';
+import { MAX_CART_LINES } from '@/features/cart/types';
 import { isValidQuantity, isValidVariant } from '@/features/catalogue/helpers';
 import { MAX_ITEM_QUANTITY, type Product } from '@/features/catalogue/types';
 
@@ -19,6 +22,7 @@ type ValidationErrors = {
 };
 
 export function ProductPurchasePanel({ product }: ProductPurchasePanelProps) {
+  const { addItem } = useCart();
   const [selectedSize, setSelectedSize] = useState('');
   const [selectedColor, setSelectedColor] = useState('');
   const [quantity, setQuantity] = useState(1);
@@ -62,9 +66,37 @@ export function ProductPurchasePanel({ product }: ProductPurchasePanelProps) {
       return;
     }
 
+    const result = addItem({
+      productId: product.id,
+      size: selectedSize,
+      color: selectedColor,
+      quantity,
+    });
+
     setErrors({});
+    if (result.reason === 'max-quantity') {
+      setFeedback(
+        `Already at the maximum of ${MAX_ITEM_QUANTITY} for ${product.name} (${selectedSize}, ${selectedColor}).`,
+      );
+      return;
+    }
+
+    if (result.reason === 'max-lines') {
+      setFeedback(
+        `Your cart is full (${MAX_CART_LINES} distinct items). Remove an item to add another.`,
+      );
+      return;
+    }
+
+    if (result.reason === 'capped') {
+      setFeedback(
+        `Added ${result.addedQuantity} × ${product.name} (${selectedSize}, ${selectedColor}) — maximum of ${MAX_ITEM_QUANTITY} per variant reached.`,
+      );
+      return;
+    }
+
     setFeedback(
-      `Selected ${quantity} × ${product.name} (${selectedSize}, ${selectedColor}). Cart persistence will be connected in Milestone 3.`,
+      `Added ${result.addedQuantity} × ${product.name} (${selectedSize}, ${selectedColor}) to your cart.`,
     );
   }
 
@@ -111,13 +143,19 @@ export function ProductPurchasePanel({ product }: ProductPurchasePanelProps) {
         </Button>
 
         {feedback ? (
-          <p
+          <div
             role='status'
             aria-live='polite'
-            className='border border-border bg-secondary px-4 py-3 text-sm leading-relaxed text-foreground'
+            className='flex flex-wrap items-center justify-between gap-3 border border-border bg-secondary px-4 py-3 text-sm leading-relaxed text-foreground'
           >
-            {feedback}
-          </p>
+            <p>{feedback}</p>
+            <Link
+              href='/cart'
+              className='font-medium underline underline-offset-4 hover:text-foreground/80'
+            >
+              View cart
+            </Link>
+          </div>
         ) : null}
       </div>
     </form>

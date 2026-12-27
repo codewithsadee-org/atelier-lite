@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useId, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { useCart } from '@/features/cart/cart-context';
 
 export function MobileNavigation({
   links,
@@ -14,6 +15,7 @@ export function MobileNavigation({
   const [open, setOpen] = useState(false);
   const menuId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const { itemCount, isHydrated } = useCart();
 
   function closeMenu() {
     setOpen(false);
@@ -59,9 +61,17 @@ export function MobileNavigation({
               <Link
                 href={href}
                 onNavigate={closeMenu}
-                className='flex min-h-11 items-center text-sm underline-offset-4 hover:underline'
+                className='flex min-h-11 items-center justify-between text-sm underline-offset-4 hover:underline'
               >
-                {label}
+                <span>{label}</span>
+                {href === '/cart' && isHydrated && itemCount > 0 ? (
+                  <span
+                    aria-label={`${itemCount} ${itemCount === 1 ? 'item' : 'items'} in cart`}
+                    className='inline-flex min-w-5 items-center justify-center rounded-full bg-foreground px-1.5 py-0.5 text-[11px] leading-none font-medium text-background tabular-nums'
+                  >
+                    {itemCount}
+                  </span>
+                ) : null}
               </Link>
             </li>
           ))}
