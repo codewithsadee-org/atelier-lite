@@ -27,25 +27,30 @@ function generateCheckoutKey(): string {
   return `chk_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
 }
 
-function readStoredCheckoutKey(): StoredCheckoutKey | null {
+function readStoredCheckoutKey():
+  | { available: true; value: StoredCheckoutKey | null }
+  | { available: false } {
   try {
     const raw = window.localStorage.getItem(CHECKOUT_KEY_STORAGE_KEY);
-    if (!raw) return null;
+    if (!raw) return { available: true, value: null };
     const parsed = JSON.parse(raw) as Partial<StoredCheckoutKey>;
     if (
       typeof parsed?.signature === 'string' &&
       typeof parsed?.key === 'string' &&
       parsed.key.length >= 8
     ) {
-      return { signature: parsed.signature, key: parsed.key };
+      return {
+        available: true,
+        value: { signature: parsed.signature, key: parsed.key },
+      };
     }
-    return null;
+    return { available: true, value: null };
   } catch {
-    return null;
+    return { available: false };
   }
 }
 
-function writeStoredCheckoutKey(entry: StoredCheckoutKey | null): void {
+function writeStoredCheckoutKey(entry: StoredCheckoutKey | null): boolean {
   try {
     if (!entry) {
       window.localStorage.removeItem(CHECKOUT_KEY_STORAGE_KEY);
@@ -55,8 +60,9 @@ function writeStoredCheckoutKey(entry: StoredCheckoutKey | null): void {
         JSON.stringify(entry),
       );
     }
+    return true;
   } catch {
-    // Ignore storage unavailability (e.g. private browsing restrictions).
+    return false;
   }
 }
 
@@ -88,12 +94,20 @@ export function CheckoutView() {
   );
 
   const keyStateRef = useRef<StoredCheckoutKey | null>(null);
+  const storagePersistedRef = useRef(true);
 
   function getCheckoutKeyForCurrentCart(): string {
     const stored = readStoredCheckoutKey();
-    if (stored && stored.signature === cartSignature) {
-      keyStateRef.current = stored;
-      return stored.key;
+    if (stored.available && storagePersistedRef.current) {
+      if (stored.value && stored.value.signature === cartSignature) {
+        keyStateRef.current = stored.value;
+        return stored.value.key;
+      }
+    } else if (
+      keyStateRef.current &&
+      keyStateRef.current.signature === cartSignature
+    ) {
+      return keyStateRef.current.key;
     }
 
     const nextEntry: StoredCheckoutKey = {
@@ -101,13 +115,13 @@ export function CheckoutView() {
       key: generateCheckoutKey(),
     };
     keyStateRef.current = nextEntry;
-    writeStoredCheckoutKey(nextEntry);
+    storagePersistedRef.current = writeStoredCheckoutKey(nextEntry);
     return nextEntry.key;
   }
 
   function clearStoredCheckoutKey() {
     keyStateRef.current = null;
-    writeStoredCheckoutKey(null);
+    storagePersistedRef.current = writeStoredCheckoutKey(null);
   }
 
   async function handlePlaceDemoOrder() {
