@@ -30,6 +30,61 @@ export async function GET() {
   }
 }
 
+const MAX_CHECKOUT_BODY_BYTES = 16 * 1024;
+
+class PayloadTooLargeError extends Error {
+  constructor() {
+    super('Order request body is too large.');
+    this.name = 'PayloadTooLargeError';
+  }
+}
+
+async function readBoundedJsonBody(
+  request: Request,
+  maxBytes: number,
+): Promise<unknown> {
+  const contentLengthHeader = request.headers.get('content-length');
+  if (contentLengthHeader) {
+    const declaredLength = Number(contentLengthHeader);
+    if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+      throw new PayloadTooLargeError();
+    }
+  }
+
+  if (!request.body) {
+    return JSON.parse('');
+  }
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) {
+      break;
+    }
+    if (value) {
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel();
+        throw new PayloadTooLargeError();
+      }
+      chunks.push(value);
+    }
+  }
+
+  const merged = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  const text = new TextDecoder().decode(merged);
+  return JSON.parse(text);
+}
+
 export async function POST(request: Request) {
   const { userId } = await auth();
   if (!userId) {
@@ -41,8 +96,14 @@ export async function POST(request: Request) {
 
   let body: unknown;
   try {
-    body = await request.json();
-  } catch {
+    body = await readBoundedJsonBody(request, MAX_CHECKOUT_BODY_BYTES);
+  } catch (error) {
+    if (error instanceof PayloadTooLargeError) {
+      return NextResponse.json(
+        { error: 'Order request body is too large.' },
+        { status: 413 },
+      );
+    }
     return NextResponse.json(
       { error: 'Invalid JSON request body.' },
       { status: 400 },
