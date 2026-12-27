@@ -21,7 +21,7 @@ export default function Page() {
           fill
           priority
           sizes='100vw'
-          className='object-cover object-[68%_20%] sm:object-[62%_20%] lg:object-center'
+          className='object-cover object-[68%_20%] sm:object-[62%_20%] lg:object-top'
         />
         <div
           aria-hidden='true'
