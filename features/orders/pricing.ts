@@ -115,12 +115,7 @@ export function doesDraftMatchOrderItems(
   draft: PreparedOrderDraft,
   existingItems: readonly Pick<
     OrderItemDto,
-    | 'productId'
-    | 'size'
-    | 'color'
-    | 'quantity'
-    | 'unitPriceMinor'
-    | 'lineTotalMinor'
+    'productId' | 'size' | 'color' | 'quantity'
   >[],
 ): boolean {
   if (draft.items.length !== existingItems.length) {
@@ -133,8 +128,6 @@ export function doesDraftMatchOrderItems(
       size: string;
       color: string;
       quantity: number;
-      unitPriceMinor: number;
-      lineTotalMinor: number;
     }[],
   ) =>
     [...items]
@@ -145,7 +138,7 @@ export function doesDraftMatchOrderItems(
       })
       .map(
         (item) =>
-          `${item.productId}::${item.size}::${item.color}::${item.quantity}::${item.unitPriceMinor}::${item.lineTotalMinor}`,
+          `${item.productId}::${item.size}::${item.color}::${item.quantity}`,
       );
 
   const draftKeys = normalize(draft.items);
