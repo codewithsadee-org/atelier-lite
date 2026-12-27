@@ -1,8 +1,10 @@
+import { ClerkProvider } from '@clerk/nextjs';
 import type { Metadata } from 'next';
 import { Cormorant_Garamond, Inter } from 'next/font/google';
 
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
+import { CartProvider } from '@/features/cart/cart-context';
 
 import './globals.css';
 
@@ -27,15 +29,22 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang='en'
-      className={`${inter.variable} ${cormorant.variable}`}
+    <ClerkProvider
+      signInUrl='/sign-in'
+      signUpUrl='/sign-up'
     >
-      <body className='flex min-h-svh flex-col antialiased'>
-        <SiteHeader />
-        <main className='flex-1'>{children}</main>
-        <SiteFooter />
-      </body>
-    </html>
+      <html
+        lang='en'
+        className={`${inter.variable} ${cormorant.variable}`}
+      >
+        <body className='flex min-h-svh flex-col antialiased'>
+          <CartProvider>
+            <SiteHeader />
+            <main className='flex-1'>{children}</main>
+            <SiteFooter />
+          </CartProvider>
+        </body>
+      </html>
+    </ClerkProvider>
   );
 }
