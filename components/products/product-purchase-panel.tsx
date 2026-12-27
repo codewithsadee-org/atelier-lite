@@ -5,6 +5,7 @@ import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { useCart } from '@/features/cart/cart-context';
+import { MAX_CART_LINES } from '@/features/cart/types';
 import { isValidQuantity, isValidVariant } from '@/features/catalogue/helpers';
 import { MAX_ITEM_QUANTITY, type Product } from '@/features/catalogue/types';
 
@@ -65,7 +66,7 @@ export function ProductPurchasePanel({ product }: ProductPurchasePanelProps) {
       return;
     }
 
-    addItem({
+    const result = addItem({
       productId: product.id,
       size: selectedSize,
       color: selectedColor,
@@ -73,8 +74,29 @@ export function ProductPurchasePanel({ product }: ProductPurchasePanelProps) {
     });
 
     setErrors({});
+    if (result.reason === 'max-quantity') {
+      setFeedback(
+        `Already at the maximum of ${MAX_ITEM_QUANTITY} for ${product.name} (${selectedSize}, ${selectedColor}).`,
+      );
+      return;
+    }
+
+    if (result.reason === 'max-lines') {
+      setFeedback(
+        `Your cart is full (${MAX_CART_LINES} distinct items). Remove an item to add another.`,
+      );
+      return;
+    }
+
+    if (result.reason === 'capped') {
+      setFeedback(
+        `Added ${result.addedQuantity} × ${product.name} (${selectedSize}, ${selectedColor}) — maximum of ${MAX_ITEM_QUANTITY} per variant reached.`,
+      );
+      return;
+    }
+
     setFeedback(
-      `Added ${quantity} × ${product.name} (${selectedSize}, ${selectedColor}) to your cart.`,
+      `Added ${result.addedQuantity} × ${product.name} (${selectedSize}, ${selectedColor}) to your cart.`,
     );
   }
 

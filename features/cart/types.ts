@@ -17,3 +17,8 @@ export type ResolvedCartLine = {
   unitPriceMinor: number;
   lineTotalMinor: number;
 };
+
+export type AddCartLineResult = {
+  addedQuantity: number;
+  reason: 'added' | 'capped' | 'max-quantity' | 'max-lines' | 'invalid';
+};

@@ -5,7 +5,12 @@ import {
 } from '@/features/catalogue/helpers';
 import { MAX_ITEM_QUANTITY } from '@/features/catalogue/types';
 
-import { MAX_CART_LINES, type CartLine, type ResolvedCartLine } from './types';
+import {
+  MAX_CART_LINES,
+  type AddCartLineResult,
+  type CartLine,
+  type ResolvedCartLine,
+} from './types';
 
 export function getCartLineKey(
   line: Pick<CartLine, 'productId' | 'size' | 'color'>,
@@ -80,21 +85,25 @@ export function sanitizeCartLines(raw: unknown): CartLine[] {
   return Array.from(mergedByKey.values());
 }
 
-export function addCartLine(
+export function addCartLineWithResult(
   lines: readonly CartLine[],
   incoming: CartLine,
-): CartLine[] {
+): { lines: CartLine[]; result: AddCartLineResult } {
   const product = getProductById(incoming.productId);
   if (
     !product ||
     !isValidVariant(product, incoming.size, incoming.color) ||
     !isValidQuantity(incoming.quantity)
   ) {
-    return [...lines];
+    return {
+      lines: [...lines],
+      result: { addedQuantity: 0, reason: 'invalid' },
+    };
   }
 
   const incomingKey = getCartLineKey(incoming);
   let found = false;
+  let addedQuantity = 0;
 
   const updated = lines.map((line) => {
     if (getCartLineKey(line) !== incomingKey) {
@@ -102,29 +111,61 @@ export function addCartLine(
     }
 
     found = true;
+    const nextQuantity = clampCartQuantity(line.quantity + incoming.quantity);
+    addedQuantity = nextQuantity - line.quantity;
     return {
       ...line,
-      quantity: clampCartQuantity(line.quantity + incoming.quantity),
+      quantity: nextQuantity,
     };
   });
 
   if (found) {
-    return updated;
+    if (addedQuantity === 0) {
+      return {
+        lines: updated,
+        result: { addedQuantity: 0, reason: 'max-quantity' },
+      };
+    }
+
+    return {
+      lines: updated,
+      result: {
+        addedQuantity,
+        reason: addedQuantity < incoming.quantity ? 'capped' : 'added',
+      },
+    };
   }
 
   if (lines.length >= MAX_CART_LINES) {
-    return updated;
+    return {
+      lines: updated,
+      result: { addedQuantity: 0, reason: 'max-lines' },
+    };
   }
 
-  return [
-    ...updated,
-    {
-      productId: incoming.productId,
-      size: incoming.size,
-      color: incoming.color,
-      quantity: clampCartQuantity(incoming.quantity),
+  const clampedIncoming = clampCartQuantity(incoming.quantity);
+  return {
+    lines: [
+      ...updated,
+      {
+        productId: incoming.productId,
+        size: incoming.size,
+        color: incoming.color,
+        quantity: clampedIncoming,
+      },
+    ],
+    result: {
+      addedQuantity: clampedIncoming,
+      reason: clampedIncoming < incoming.quantity ? 'capped' : 'added',
     },
-  ];
+  };
+}
+
+export function addCartLine(
+  lines: readonly CartLine[],
+  incoming: CartLine,
+): CartLine[] {
+  return addCartLineWithResult(lines, incoming).lines;
 }
 
 export function updateCartLineQuantity(

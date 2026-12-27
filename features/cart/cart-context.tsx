@@ -9,7 +9,7 @@ import {
 } from 'react';
 
 import {
-  addCartLine,
+  addCartLineWithResult,
   getCartItemCount,
   getCartSubtotalMinor,
   removeCartLine,
@@ -23,6 +23,7 @@ import {
 } from './storage';
 import {
   CART_STORAGE_KEY,
+  type AddCartLineResult,
   type CartLine,
   type ResolvedCartLine,
 } from './types';
@@ -99,7 +100,7 @@ type CartContextValue = {
   itemCount: number;
   subtotalMinor: number;
   isHydrated: boolean;
-  addItem: (line: CartLine) => void;
+  addItem: (line: CartLine) => AddCartLineResult;
   updateQuantity: (key: string, quantity: number) => void;
   removeItem: (key: string) => void;
   clearCart: () => void;
@@ -119,9 +120,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     () => false,
   );
 
-  const addItem = useCallback((line: CartLine) => {
+  const addItem = useCallback((line: CartLine): AddCartLineResult => {
     const current = getLatestCartForMutation();
-    setCartSnapshot(addCartLine(current, line));
+    const { lines: nextLines, result } = addCartLineWithResult(current, line);
+    if (result.addedQuantity > 0) {
+      setCartSnapshot(nextLines);
+    }
+    return result;
   }, []);
 
   const updateQuantity = useCallback((key: string, quantity: number) => {

@@ -5,6 +5,7 @@ import { MAX_ITEM_QUANTITY } from '@/features/catalogue/types';
 
 import {
   addCartLine,
+  addCartLineWithResult,
   getCartItemCount,
   getCartLineKey,
   getCartSubtotalMinor,
@@ -14,7 +15,7 @@ import {
   updateCartLineQuantity,
 } from './helpers';
 import { parseStoredCart } from './storage';
-import type { CartLine } from './types';
+import { MAX_CART_LINES, type CartLine } from './types';
 
 const [firstProduct, secondProduct] = getAllProducts();
 
@@ -191,5 +192,46 @@ describe('cart helpers', () => {
     ]);
 
     expect(parseStoredCart(JSON.stringify(mixedPayload))).toEqual(sanitized);
+  });
+
+  it('reports accurate add results when capped or at cart capacity', () => {
+    const baseLine: CartLine = {
+      productId: firstProduct.id,
+      size: firstProduct.availableSizes[0],
+      color: firstProduct.availableColors[0],
+      quantity: 8,
+    };
+
+    const capped = addCartLineWithResult([baseLine], {
+      ...baseLine,
+      quantity: 5,
+    });
+    expect(capped.result).toEqual({ addedQuantity: 2, reason: 'capped' });
+
+    const atMax = addCartLineWithResult(capped.lines, {
+      ...baseLine,
+      quantity: 1,
+    });
+    expect(atMax.result).toEqual({ addedQuantity: 0, reason: 'max-quantity' });
+
+    const fullCart: CartLine[] = Array.from(
+      { length: MAX_CART_LINES },
+      (_, index) => ({
+        productId: `placeholder-${index}`,
+        size: 'M',
+        color: 'Oat',
+        quantity: 1,
+      }),
+    );
+    const overLines = addCartLineWithResult(fullCart, {
+      productId: secondProduct.id,
+      size: secondProduct.availableSizes[0],
+      color: secondProduct.availableColors[0],
+      quantity: 1,
+    });
+    expect(overLines.result).toEqual({
+      addedQuantity: 0,
+      reason: 'max-lines',
+    });
   });
 });
