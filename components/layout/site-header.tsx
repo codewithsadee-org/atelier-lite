@@ -1,5 +1,6 @@
 import Link from 'next/link';
 
+import { AuthNavItems } from '@/components/layout/auth-nav-items';
 import { CartNavLink } from '@/components/layout/cart-nav-link';
 import { MobileNavigation } from '@/components/layout/mobile-navigation';
 
@@ -7,7 +8,6 @@ const navigation = [
   { label: 'Home', href: '/' },
   { label: 'Shop', href: '/shop' },
   { label: 'Cart', href: '/cart' },
-  { label: 'Account', href: '/account' },
 ];
 
 export function SiteHeader() {
@@ -39,6 +39,7 @@ export function SiteHeader() {
                 )}
               </li>
             ))}
+            <AuthNavItems variant='desktop' />
           </ul>
         </nav>
         <MobileNavigation links={navigation} />
