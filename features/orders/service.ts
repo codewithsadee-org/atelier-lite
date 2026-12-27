@@ -6,7 +6,12 @@ import { createTablesDBClient } from '@/lib/appwrite/server';
 import type { CreateOrderItemInput } from '@/lib/validation/orders';
 
 import { generateOrderNumber, prepareOrderDraft } from './pricing';
-import type { OrderDetailDto, OrderItemDto, OrderSummaryDto } from './types';
+import type {
+  OrderDetailDto,
+  OrderItemDto,
+  OrderListDto,
+  OrderSummaryDto,
+} from './types';
 
 type OrderRow = Models.Row & {
   clerkUserId: string;
@@ -220,7 +225,12 @@ export async function createDemoOrder(params: {
 
 export async function listCustomerOrders(
   clerkUserId: string,
-): Promise<OrderSummaryDto[]> {
+  options: { page?: number; limit?: number } = {},
+): Promise<OrderListDto> {
+  const page = Math.max(1, Math.floor(options.page ?? 1));
+  const limit = Math.min(50, Math.max(1, Math.floor(options.limit ?? 10)));
+  const offset = (page - 1) * limit;
+
   const { tablesDB, config } = createTablesDBClient();
   const result = await tablesDB.listRows<OrderRow>({
     databaseId: config.databaseId,
@@ -228,11 +238,21 @@ export async function listCustomerOrders(
     queries: [
       Query.equal('clerkUserId', clerkUserId),
       Query.orderDesc('$createdAt'),
-      Query.limit(50),
+      Query.orderDesc('$id'),
+      Query.limit(limit + 1),
+      Query.offset(offset),
     ],
   });
 
-  return result.rows.map(mapOrderSummary);
+  const hasMore = result.rows.length > limit;
+  const items = result.rows.slice(0, limit).map(mapOrderSummary);
+
+  return {
+    items,
+    page,
+    limit,
+    hasMore,
+  };
 }
 
 export async function getCustomerOrderById(

@@ -28,3 +28,10 @@ export type OrderSummaryDto = {
 export type OrderDetailDto = OrderSummaryDto & {
   items: OrderItemDto[];
 };
+
+export type OrderListDto = {
+  items: OrderSummaryDto[];
+  page: number;
+  limit: number;
+  hasMore: boolean;
+};

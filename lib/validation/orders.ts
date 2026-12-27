@@ -30,5 +30,25 @@ export const orderIdParamSchema = z
   .max(64)
   .regex(/^[A-Za-z0-9._-]+$/, 'Invalid order identifier.');
 
+export const DEFAULT_ORDER_PAGE_SIZE = 10;
+export const MAX_ORDER_PAGE_SIZE = 50;
+
+export function parseOrderListQuery(searchParams: URLSearchParams): {
+  page: number;
+  limit: number;
+} {
+  const rawPage = Number(searchParams.get('page'));
+  const rawLimit = Number(searchParams.get('limit'));
+
+  const page =
+    Number.isInteger(rawPage) && rawPage >= 1 ? Math.min(rawPage, 1000) : 1;
+  const limit =
+    Number.isInteger(rawLimit) && rawLimit >= 1
+      ? Math.min(rawLimit, MAX_ORDER_PAGE_SIZE)
+      : DEFAULT_ORDER_PAGE_SIZE;
+
+  return { page, limit };
+}
+
 export type CreateOrderItemInput = z.infer<typeof createOrderItemInputSchema>;
 export type CreateOrderRequestInput = z.infer<typeof createOrderRequestSchema>;

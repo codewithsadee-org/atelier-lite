@@ -7,9 +7,12 @@ import {
   OrderConflictError,
   OrderValidationError,
 } from '@/features/orders/service';
-import { createOrderRequestSchema } from '@/lib/validation/orders';
+import {
+  createOrderRequestSchema,
+  parseOrderListQuery,
+} from '@/lib/validation/orders';
 
-export async function GET() {
+export async function GET(request: Request) {
   const { userId } = await auth();
   if (!userId) {
     return NextResponse.json(
@@ -19,8 +22,10 @@ export async function GET() {
   }
 
   try {
-    const orders = await listCustomerOrders(userId);
-    return NextResponse.json({ orders }, { status: 200 });
+    const { searchParams } = new URL(request.url);
+    const { page, limit } = parseOrderListQuery(searchParams);
+    const result = await listCustomerOrders(userId, { page, limit });
+    return NextResponse.json(result, { status: 200 });
   } catch (error) {
     console.error('Failed to list customer orders:', error);
     return NextResponse.json(
