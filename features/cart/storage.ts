@@ -30,14 +30,15 @@ export function readCartFromStorage(): CartLine[] {
   return tryReadCartFromStorage() ?? [];
 }
 
-export function writeCartToStorage(lines: readonly CartLine[]): void {
+export function writeCartToStorage(lines: readonly CartLine[]): boolean {
   if (typeof window === 'undefined') {
-    return;
+    return false;
   }
 
   try {
     window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(lines));
+    return true;
   } catch {
-    // Ignore storage quota or private-mode access errors.
+    return false;
   }
 }

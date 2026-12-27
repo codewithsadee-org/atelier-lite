@@ -34,6 +34,7 @@ type Listener = () => void;
 
 const listeners = new Set<Listener>();
 let initialized = false;
+let storageInSync = true;
 let cachedLines: readonly CartLine[] = EMPTY_CART;
 
 function notifyListeners() {
@@ -55,6 +56,9 @@ function getCartSnapshot(): readonly CartLine[] {
 }
 
 function getLatestCartForMutation(): readonly CartLine[] {
+  if (!storageInSync) {
+    return getCartSnapshot();
+  }
   return tryReadCartFromStorage() ?? getCartSnapshot();
 }
 
@@ -65,7 +69,7 @@ function getServerCartSnapshot(): readonly CartLine[] {
 function setCartSnapshot(nextLines: readonly CartLine[]) {
   cachedLines = nextLines;
   initialized = true;
-  writeCartToStorage(nextLines);
+  storageInSync = writeCartToStorage(nextLines);
   notifyListeners();
 }
 
@@ -76,6 +80,7 @@ function subscribeCart(listener: Listener): () => void {
     if (event.key === null || event.key === CART_STORAGE_KEY) {
       cachedLines = readCartFromStorage();
       initialized = true;
+      storageInSync = true;
       notifyListeners();
     }
   };
