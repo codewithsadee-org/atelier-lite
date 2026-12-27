@@ -16,7 +16,11 @@ import {
   resolveCartLines,
   updateCartLineQuantity,
 } from './helpers';
-import { readCartFromStorage, writeCartToStorage } from './storage';
+import {
+  readCartFromStorage,
+  tryReadCartFromStorage,
+  writeCartToStorage,
+} from './storage';
 import {
   CART_STORAGE_KEY,
   type CartLine,
@@ -47,6 +51,10 @@ function ensureInitialized() {
 function getCartSnapshot(): readonly CartLine[] {
   ensureInitialized();
   return cachedLines;
+}
+
+function getLatestCartForMutation(): readonly CartLine[] {
+  return tryReadCartFromStorage() ?? getCartSnapshot();
 }
 
 function getServerCartSnapshot(): readonly CartLine[] {
@@ -112,17 +120,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   );
 
   const addItem = useCallback((line: CartLine) => {
-    const current = getCartSnapshot();
+    const current = getLatestCartForMutation();
     setCartSnapshot(addCartLine(current, line));
   }, []);
 
   const updateQuantity = useCallback((key: string, quantity: number) => {
-    const current = getCartSnapshot();
+    const current = getLatestCartForMutation();
     setCartSnapshot(updateCartLineQuantity(current, key, quantity));
   }, []);
 
   const removeItem = useCallback((key: string) => {
-    const current = getCartSnapshot();
+    const current = getLatestCartForMutation();
     setCartSnapshot(removeCartLine(current, key));
   }, []);
 

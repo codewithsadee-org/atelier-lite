@@ -14,16 +14,20 @@ export function parseStoredCart(rawJson: string | null): CartLine[] {
   }
 }
 
-export function readCartFromStorage(): CartLine[] {
+export function tryReadCartFromStorage(): CartLine[] | null {
   if (typeof window === 'undefined') {
-    return [];
+    return null;
   }
 
   try {
     return parseStoredCart(window.localStorage.getItem(CART_STORAGE_KEY));
   } catch {
-    return [];
+    return null;
   }
+}
+
+export function readCartFromStorage(): CartLine[] {
+  return tryReadCartFromStorage() ?? [];
 }
 
 export function writeCartToStorage(lines: readonly CartLine[]): void {
