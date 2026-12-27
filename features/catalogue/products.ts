@@ -24,11 +24,11 @@ export const PRODUCTS: readonly Product[] = [
     priceMinor: 48000,
     images: [
       {
-        src: '/images/products/double-faced-coat-front.svg',
+        src: '/images/products/double-faced-coat-front.jpg',
         alt: 'Double-Faced Coat in Oat, front silhouette',
       },
       {
-        src: '/images/products/double-faced-coat-detail.svg',
+        src: '/images/products/double-faced-coat-detail.jpg',
         alt: 'Double-Faced Coat lapel and pocket study',
       },
     ],
@@ -46,11 +46,11 @@ export const PRODUCTS: readonly Product[] = [
     priceMinor: 42000,
     images: [
       {
-        src: '/images/products/relaxed-trench-front.svg',
+        src: '/images/products/relaxed-trench-front.jpg',
         alt: 'Relaxed Trench in Sand, front silhouette',
       },
       {
-        src: '/images/products/relaxed-trench-detail.svg',
+        src: '/images/products/relaxed-trench-detail.jpg',
         alt: 'Relaxed Trench storm flap and belt detail',
       },
     ],
@@ -67,11 +67,11 @@ export const PRODUCTS: readonly Product[] = [
     priceMinor: 24000,
     images: [
       {
-        src: '/images/products/fine-rib-sweater-front.svg',
+        src: '/images/products/fine-rib-sweater-front.jpg',
         alt: 'Fine Rib Sweater in Ivory, front silhouette',
       },
       {
-        src: '/images/products/fine-rib-sweater-detail.svg',
+        src: '/images/products/fine-rib-sweater-detail.jpg',
         alt: 'Fine Rib Sweater vertical rib texture study',
       },
     ],
@@ -89,11 +89,11 @@ export const PRODUCTS: readonly Product[] = [
     priceMinor: 26500,
     images: [
       {
-        src: '/images/products/relaxed-cardigan-front.svg',
+        src: '/images/products/relaxed-cardigan-front.jpg',
         alt: 'Relaxed Cardigan in Stone, front silhouette',
       },
       {
-        src: '/images/products/relaxed-cardigan-detail.svg',
+        src: '/images/products/relaxed-cardigan-detail.jpg',
         alt: 'Relaxed Cardigan placket and pocket detail',
       },
     ],
@@ -110,11 +110,11 @@ export const PRODUCTS: readonly Product[] = [
     priceMinor: 18500,
     images: [
       {
-        src: '/images/products/poplin-overshirt-front.svg',
+        src: '/images/products/poplin-overshirt-front.jpg',
         alt: 'Poplin Overshirt in Chalk, front silhouette',
       },
       {
-        src: '/images/products/poplin-overshirt-detail.svg',
+        src: '/images/products/poplin-overshirt-detail.jpg',
         alt: 'Poplin Overshirt collar and cuff detail',
       },
     ],
@@ -132,11 +132,11 @@ export const PRODUCTS: readonly Product[] = [
     priceMinor: 16500,
     images: [
       {
-        src: '/images/products/band-collar-shirt-front.svg',
+        src: '/images/products/band-collar-shirt-front.jpg',
         alt: 'Band Collar Shirt in Ivory, front silhouette',
       },
       {
-        src: '/images/products/band-collar-shirt-detail.svg',
+        src: '/images/products/band-collar-shirt-detail.jpg',
         alt: 'Band Collar Shirt neckline and placket study',
       },
     ],
@@ -153,11 +153,11 @@ export const PRODUCTS: readonly Product[] = [
     priceMinor: 22000,
     images: [
       {
-        src: '/images/products/pleated-wide-trouser-front.svg',
+        src: '/images/products/pleated-wide-trouser-front.jpg',
         alt: 'Pleated Wide Trouser in Charcoal, front silhouette',
       },
       {
-        src: '/images/products/pleated-wide-trouser-detail.svg',
+        src: '/images/products/pleated-wide-trouser-detail.jpg',
         alt: 'Pleated Wide Trouser waistband and pleat study',
       },
     ],
@@ -175,11 +175,11 @@ export const PRODUCTS: readonly Product[] = [
     priceMinor: 19500,
     images: [
       {
-        src: '/images/products/structured-tote-front.svg',
+        src: '/images/products/structured-tote-front.jpg',
         alt: 'Structured Tote in Espresso, front silhouette',
       },
       {
-        src: '/images/products/structured-tote-detail.svg',
+        src: '/images/products/structured-tote-detail.jpg',
         alt: 'Structured Tote handle and seam detail',
       },
     ],

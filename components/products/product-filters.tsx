@@ -1,6 +1,6 @@
 'use client';
 
-import { Search, X } from 'lucide-react';
+import { ChevronDown, Search, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
@@ -129,12 +129,15 @@ export function ProductFilters({
           <div className='relative mt-2'>
             <Search
               aria-hidden='true'
-              className='pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground'
+              className='pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground'
             />
             <input
               id='shop-search'
               name='q'
-              type='search'
+              type='text'
+              role='searchbox'
+              inputMode='search'
+              autoComplete='off'
               value={query}
               onChange={(event) => handleQueryChange(event.target.value)}
               onKeyDown={(event) => {
@@ -147,7 +150,7 @@ export function ProductFilters({
                 }
               }}
               placeholder='Search by name or detail'
-              className='h-11 w-full border border-input bg-card pr-10 pl-9 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+              className='h-11 w-full border border-input bg-card pr-10 pl-10 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
             />
             {query ? (
               <button
@@ -166,31 +169,37 @@ export function ProductFilters({
         </div>
 
         <div className='flex flex-col gap-2 sm:flex-row sm:items-end sm:gap-4'>
-          <div className='w-full sm:w-52'>
+          <div className='w-full sm:w-56'>
             <label
               htmlFor='shop-sort'
               className='block text-xs font-medium tracking-[0.16em] text-muted-foreground uppercase'
             >
               Sort
             </label>
-            <select
-              id='shop-sort'
-              name='sort'
-              value={initialSort}
-              onChange={(event) =>
-                handleSortChange(event.target.value as ProductSortOption)
-              }
-              className='mt-2 h-11 w-full border border-input bg-card px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
-            >
-              {PRODUCT_SORT_OPTIONS.map((option) => (
-                <option
-                  key={option.value}
-                  value={option.value}
-                >
-                  {option.label}
-                </option>
-              ))}
-            </select>
+            <div className='relative mt-2'>
+              <select
+                id='shop-sort'
+                name='sort'
+                value={initialSort}
+                onChange={(event) =>
+                  handleSortChange(event.target.value as ProductSortOption)
+                }
+                className='h-11 w-full appearance-none border border-input bg-card pr-10 pl-3.5 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+              >
+                {PRODUCT_SORT_OPTIONS.map((option) => (
+                  <option
+                    key={option.value}
+                    value={option.value}
+                  >
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                aria-hidden='true'
+                className='pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-muted-foreground'
+              />
+            </div>
           </div>
         </div>
       </div>

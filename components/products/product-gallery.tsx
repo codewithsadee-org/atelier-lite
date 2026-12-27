@@ -20,10 +20,9 @@ export function ProductGallery({ images }: ProductGalleryProps) {
           src={currentImage.src}
           alt={currentImage.alt}
           fill
-          unoptimized
           priority
           sizes='(min-width: 1024px) 50vw, 100vw'
-          className='object-cover'
+          className='object-cover object-top'
         />
       </div>
 
@@ -52,9 +51,8 @@ export function ProductGallery({ images }: ProductGalleryProps) {
                   src={image.src}
                   alt=''
                   fill
-                  unoptimized
                   sizes='120px'
-                  className='object-cover'
+                  className='object-cover object-top'
                 />
               </button>
             );
