@@ -195,6 +195,34 @@ export function removeCartLine(
   return lines.filter((line) => getCartLineKey(line) !== key);
 }
 
+export function removePurchasedLines(
+  currentLines: readonly CartLine[],
+  purchasedLines: readonly CartLine[],
+): CartLine[] {
+  const purchasedByKey = new Map<string, number>();
+  for (const line of purchasedLines) {
+    const key = getCartLineKey(line);
+    purchasedByKey.set(key, (purchasedByKey.get(key) ?? 0) + line.quantity);
+  }
+
+  const remaining: CartLine[] = [];
+  for (const line of currentLines) {
+    const key = getCartLineKey(line);
+    const purchasedQty = purchasedByKey.get(key) ?? 0;
+    if (purchasedQty <= 0) {
+      remaining.push(line);
+      continue;
+    }
+
+    const nextQuantity = line.quantity - purchasedQty;
+    if (nextQuantity > 0) {
+      remaining.push({ ...line, quantity: nextQuantity });
+    }
+  }
+
+  return remaining;
+}
+
 export function resolveCartLines(
   lines: readonly CartLine[],
 ): ResolvedCartLine[] {

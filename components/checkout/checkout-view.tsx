@@ -22,8 +22,14 @@ function generateCheckoutKey(): string {
 
 export function CheckoutView() {
   const router = useRouter();
-  const { lines, items, itemCount, subtotalMinor, isHydrated, clearCart } =
-    useCart();
+  const {
+    lines,
+    items,
+    itemCount,
+    subtotalMinor,
+    isHydrated,
+    consumePurchasedLines,
+  } = useCart();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
@@ -65,6 +71,14 @@ export function CheckoutView() {
     setErrorMessage(null);
 
     const checkoutKey = getCheckoutKeyForCurrentCart();
+    const submittedItems = lines.map(
+      ({ productId, size, color, quantity }) => ({
+        productId,
+        size,
+        color,
+        quantity,
+      }),
+    );
 
     try {
       const response = await fetch('/api/orders', {
@@ -74,12 +88,7 @@ export function CheckoutView() {
         },
         body: JSON.stringify({
           checkoutKey,
-          items: lines.map(({ productId, size, color, quantity }) => ({
-            productId,
-            size,
-            color,
-            quantity,
-          })),
+          items: submittedItems,
         }),
       });
 
@@ -101,7 +110,7 @@ export function CheckoutView() {
       }
 
       setIsRedirecting(true);
-      clearCart();
+      consumePurchasedLines(submittedItems);
       router.replace(
         `/checkout/success/${encodeURIComponent(payload.order.id)}`,
       );
