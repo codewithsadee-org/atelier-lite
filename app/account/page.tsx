@@ -4,8 +4,11 @@ import { ArrowRight } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { formatOrderDate } from '@/components/orders/order-detail-card';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { listCustomerOrders } from '@/features/orders/service';
 import { requireAuthenticatedUser } from '@/lib/auth';
+import { formatMoney } from '@/lib/money';
 
 export const metadata: Metadata = {
   title: 'Account — Atelier',
@@ -13,8 +16,18 @@ export const metadata: Metadata = {
 };
 
 export default async function AccountPage() {
-  await requireAuthenticatedUser('/account');
-  const user = await currentUser();
+  const { clerkUserId } = await requireAuthenticatedUser('/account');
+  const [user, recentOrders] = await Promise.all([
+    currentUser(),
+    listCustomerOrders(clerkUserId, { page: 1, limit: 1 }).catch(() => ({
+      items: [],
+      page: 1,
+      limit: 1,
+      hasMore: false,
+    })),
+  ]);
+
+  const latestOrder = recentOrders.items[0] ?? null;
 
   const primaryEmail =
     user?.emailAddresses.find(
@@ -45,10 +58,21 @@ export default async function AccountPage() {
           <h2 className='font-heading text-2xl font-medium text-foreground'>
             Order history
           </h2>
-          <p className='mt-3 text-sm leading-relaxed text-muted-foreground'>
-            Review past demo orders and purchase-time item details scoped to
-            your account.
-          </p>
+          {latestOrder ? (
+            <p className='mt-3 text-sm leading-relaxed text-muted-foreground'>
+              Most recent order:{' '}
+              <span className='font-mono text-foreground'>
+                {latestOrder.orderNumber}
+              </span>{' '}
+              ({formatMoney(latestOrder.totalMinor, latestOrder.currency)}) on{' '}
+              {formatOrderDate(latestOrder.createdAt)}.
+            </p>
+          ) : (
+            <p className='mt-3 text-sm leading-relaxed text-muted-foreground'>
+              Review past demo orders and purchase-time item details scoped to
+              your account.
+            </p>
+          )}
           <Link
             href='/account/orders'
             className={buttonVariants({
