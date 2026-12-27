@@ -29,7 +29,7 @@ function generateCheckoutKey(): string {
 
 function readStoredCheckoutKey(): StoredCheckoutKey | null {
   try {
-    const raw = window.sessionStorage.getItem(CHECKOUT_KEY_STORAGE_KEY);
+    const raw = window.localStorage.getItem(CHECKOUT_KEY_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<StoredCheckoutKey>;
     if (
@@ -48,9 +48,9 @@ function readStoredCheckoutKey(): StoredCheckoutKey | null {
 function writeStoredCheckoutKey(entry: StoredCheckoutKey | null): void {
   try {
     if (!entry) {
-      window.sessionStorage.removeItem(CHECKOUT_KEY_STORAGE_KEY);
+      window.localStorage.removeItem(CHECKOUT_KEY_STORAGE_KEY);
     } else {
-      window.sessionStorage.setItem(
+      window.localStorage.setItem(
         CHECKOUT_KEY_STORAGE_KEY,
         JSON.stringify(entry),
       );
@@ -90,13 +90,6 @@ export function CheckoutView() {
   const keyStateRef = useRef<StoredCheckoutKey | null>(null);
 
   function getCheckoutKeyForCurrentCart(): string {
-    if (
-      keyStateRef.current &&
-      keyStateRef.current.signature === cartSignature
-    ) {
-      return keyStateRef.current.key;
-    }
-
     const stored = readStoredCheckoutKey();
     if (stored && stored.signature === cartSignature) {
       keyStateRef.current = stored;
