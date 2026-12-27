@@ -9,7 +9,11 @@ import { MAX_ITEM_QUANTITY } from '@/features/catalogue/types';
 import { DEFAULT_CURRENCY } from '@/lib/money';
 import type { CreateOrderItemInput } from '@/lib/validation/orders';
 
-import { DEMO_ORDER_STATUS, type OrderStatus } from './types';
+import {
+  DEMO_ORDER_STATUS,
+  type OrderItemDto,
+  type OrderStatus,
+} from './types';
 
 export type PreparedOrderItem = {
   productId: string;
@@ -105,6 +109,49 @@ export function prepareOrderDraft(
       items,
     },
   };
+}
+
+export function doesDraftMatchOrderItems(
+  draft: PreparedOrderDraft,
+  existingItems: readonly Pick<
+    OrderItemDto,
+    | 'productId'
+    | 'size'
+    | 'color'
+    | 'quantity'
+    | 'unitPriceMinor'
+    | 'lineTotalMinor'
+  >[],
+): boolean {
+  if (draft.items.length !== existingItems.length) {
+    return false;
+  }
+
+  const normalize = (
+    items: readonly {
+      productId: string;
+      size: string;
+      color: string;
+      quantity: number;
+      unitPriceMinor: number;
+      lineTotalMinor: number;
+    }[],
+  ) =>
+    [...items]
+      .sort((a, b) => {
+        const keyA = `${a.productId}::${a.size}::${a.color}`;
+        const keyB = `${b.productId}::${b.size}::${b.color}`;
+        return keyA.localeCompare(keyB);
+      })
+      .map(
+        (item) =>
+          `${item.productId}::${item.size}::${item.color}::${item.quantity}::${item.unitPriceMinor}::${item.lineTotalMinor}`,
+      );
+
+  const draftKeys = normalize(draft.items);
+  const existingKeys = normalize(existingItems);
+
+  return draftKeys.every((key, index) => key === existingKeys[index]);
 }
 
 export function generateOrderNumber(now: Date = new Date()): string {

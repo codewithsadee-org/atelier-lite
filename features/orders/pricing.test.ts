@@ -2,9 +2,16 @@ import { describe, expect, it } from 'vitest';
 
 import { getAllProducts } from '@/features/catalogue/helpers';
 import { MAX_ITEM_QUANTITY } from '@/features/catalogue/types';
-import { createOrderRequestSchema } from '@/lib/validation/orders';
+import {
+  createOrderRequestSchema,
+  parseOrderListQuery,
+} from '@/lib/validation/orders';
 
-import { generateOrderNumber, prepareOrderDraft } from './pricing';
+import {
+  doesDraftMatchOrderItems,
+  generateOrderNumber,
+  prepareOrderDraft,
+} from './pricing';
 
 const [firstProduct, secondProduct] = getAllProducts();
 
@@ -161,5 +168,64 @@ describe('order validation & server-side pricing', () => {
   it('generates formatted human-readable order numbers', () => {
     const orderNumber = generateOrderNumber(new Date('2026-12-27T00:00:00Z'));
     expect(orderNumber).toMatch(/^ATL-20261227-[0-9A-F]{6}$/);
+  });
+
+  it('detects matching vs conflicting cart payloads for checkoutKey reuse', () => {
+    const prepared = prepareOrderDraft([
+      {
+        productId: firstProduct.id,
+        size: firstProduct.availableSizes[0],
+        color: firstProduct.availableColors[0],
+        quantity: 1,
+      },
+      {
+        productId: secondProduct.id,
+        size: secondProduct.availableSizes[0],
+        color: secondProduct.availableColors[0],
+        quantity: 2,
+      },
+    ]);
+    expect(prepared.ok).toBe(true);
+    if (!prepared.ok) return;
+
+    // Same lines in reversed order should match
+    const reversed = [...prepared.draft.items].reverse();
+    expect(doesDraftMatchOrderItems(prepared.draft, reversed)).toBe(true);
+
+    // Changed quantity should conflict
+    const changedQty = prepared.draft.items.map((item, idx) =>
+      idx === 0
+        ? {
+            ...item,
+            quantity: item.quantity + 1,
+            lineTotalMinor: item.unitPriceMinor * (item.quantity + 1),
+          }
+        : item,
+    );
+    expect(doesDraftMatchOrderItems(prepared.draft, changedQty)).toBe(false);
+
+    // Missing line should conflict
+    expect(
+      doesDraftMatchOrderItems(prepared.draft, [prepared.draft.items[0]]),
+    ).toBe(false);
+  });
+
+  it('clamps order list pagination parameters safely', () => {
+    expect(parseOrderListQuery(new URLSearchParams())).toEqual({
+      page: 1,
+      limit: 10,
+    });
+    expect(parseOrderListQuery(new URLSearchParams('page=2&limit=25'))).toEqual(
+      {
+        page: 2,
+        limit: 25,
+      },
+    );
+    expect(
+      parseOrderListQuery(new URLSearchParams('page=-3&limit=999')),
+    ).toEqual({
+      page: 1,
+      limit: 50,
+    });
   });
 });

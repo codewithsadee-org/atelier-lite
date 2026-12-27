@@ -5,7 +5,11 @@ import { AppwriteException, ID, Query, type Models } from 'node-appwrite';
 import { createTablesDBClient } from '@/lib/appwrite/server';
 import type { CreateOrderItemInput } from '@/lib/validation/orders';
 
-import { generateOrderNumber, prepareOrderDraft } from './pricing';
+import {
+  doesDraftMatchOrderItems,
+  generateOrderNumber,
+  prepareOrderDraft,
+} from './pricing';
 import type {
   OrderDetailDto,
   OrderItemDto,
@@ -110,6 +114,8 @@ export async function createDemoOrder(params: {
     throw new OrderValidationError(prepared.error);
   }
 
+  const { draft } = prepared;
+
   const existing = await findOrderByCheckoutKey(checkoutKey);
   if (existing) {
     if (existing.clerkUserId !== clerkUserId) {
@@ -119,6 +125,12 @@ export async function createDemoOrder(params: {
     }
 
     const existingItems = await fetchOrderItems(existing.$id);
+    if (!doesDraftMatchOrderItems(draft, existingItems)) {
+      throw new OrderConflictError(
+        'Checkout key conflicts with a different cart payload.',
+      );
+    }
+
     return {
       order: {
         ...mapOrderSummary(existing),
@@ -129,7 +141,6 @@ export async function createDemoOrder(params: {
   }
 
   const { tablesDB, config } = createTablesDBClient();
-  const { draft } = prepared;
   const orderId = ID.unique();
   const orderNumber = generateOrderNumber();
 
@@ -194,6 +205,11 @@ export async function createDemoOrder(params: {
       const racedOrder = await findOrderByCheckoutKey(checkoutKey);
       if (racedOrder && racedOrder.clerkUserId === clerkUserId) {
         const racedItems = await fetchOrderItems(racedOrder.$id);
+        if (!doesDraftMatchOrderItems(draft, racedItems)) {
+          throw new OrderConflictError(
+            'Checkout key conflicts with a different cart payload.',
+          );
+        }
         return {
           order: {
             ...mapOrderSummary(racedOrder),
