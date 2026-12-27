@@ -1,5 +1,6 @@
 import Link from 'next/link';
 
+import { CartNavLink } from '@/components/layout/cart-nav-link';
 import { MobileNavigation } from '@/components/layout/mobile-navigation';
 
 const navigation = [
@@ -26,12 +27,16 @@ export function SiteHeader() {
           <ul className='flex items-center gap-8 text-sm'>
             {navigation.map(({ label, href }) => (
               <li key={href}>
-                <Link
-                  href={href}
-                  className='inline-flex min-h-11 items-center underline-offset-4 hover:underline'
-                >
-                  {label}
-                </Link>
+                {href === '/cart' ? (
+                  <CartNavLink />
+                ) : (
+                  <Link
+                    href={href}
+                    className='inline-flex min-h-11 items-center underline-offset-4 hover:underline'
+                  >
+                    {label}
+                  </Link>
+                )}
               </li>
             ))}
           </ul>

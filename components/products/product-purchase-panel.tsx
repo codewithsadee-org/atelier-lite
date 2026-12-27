@@ -1,8 +1,10 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { useCart } from '@/features/cart/cart-context';
 import { isValidQuantity, isValidVariant } from '@/features/catalogue/helpers';
 import { MAX_ITEM_QUANTITY, type Product } from '@/features/catalogue/types';
 
@@ -19,6 +21,7 @@ type ValidationErrors = {
 };
 
 export function ProductPurchasePanel({ product }: ProductPurchasePanelProps) {
+  const { addItem } = useCart();
   const [selectedSize, setSelectedSize] = useState('');
   const [selectedColor, setSelectedColor] = useState('');
   const [quantity, setQuantity] = useState(1);
@@ -62,9 +65,16 @@ export function ProductPurchasePanel({ product }: ProductPurchasePanelProps) {
       return;
     }
 
+    addItem({
+      productId: product.id,
+      size: selectedSize,
+      color: selectedColor,
+      quantity,
+    });
+
     setErrors({});
     setFeedback(
-      `Selected ${quantity} × ${product.name} (${selectedSize}, ${selectedColor}). Cart persistence will be connected in Milestone 3.`,
+      `Added ${quantity} × ${product.name} (${selectedSize}, ${selectedColor}) to your cart.`,
     );
   }
 
@@ -111,13 +121,19 @@ export function ProductPurchasePanel({ product }: ProductPurchasePanelProps) {
         </Button>
 
         {feedback ? (
-          <p
+          <div
             role='status'
             aria-live='polite'
-            className='border border-border bg-secondary px-4 py-3 text-sm leading-relaxed text-foreground'
+            className='flex flex-wrap items-center justify-between gap-3 border border-border bg-secondary px-4 py-3 text-sm leading-relaxed text-foreground'
           >
-            {feedback}
-          </p>
+            <p>{feedback}</p>
+            <Link
+              href='/cart'
+              className='font-medium underline underline-offset-4 hover:text-foreground/80'
+            >
+              View cart
+            </Link>
+          </div>
         ) : null}
       </div>
     </form>
