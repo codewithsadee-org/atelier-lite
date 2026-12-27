@@ -4,6 +4,7 @@ import { Menu, X } from 'lucide-react';
 import Link from 'next/link';
 import { useId, useRef, useState } from 'react';
 
+import { AuthNavItems } from '@/components/layout/auth-nav-items';
 import { Button } from '@/components/ui/button';
 import { useCart } from '@/features/cart/cart-context';
 
@@ -75,6 +76,10 @@ export function MobileNavigation({
               </Link>
             </li>
           ))}
+          <AuthNavItems
+            variant='mobile'
+            onNavigate={closeMenu}
+          />
         </ul>
       </nav>
     </div>
