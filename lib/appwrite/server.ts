@@ -9,6 +9,7 @@ export type AppwriteConfig = {
   databaseId: string;
   ordersTableId: string;
   orderItemsTableId: string;
+  stripeEventsTableId: string;
 };
 
 function requireEnv(name: string): string {
@@ -27,6 +28,8 @@ export function getAppwriteConfig(): AppwriteConfig {
     databaseId: requireEnv('APPWRITE_DATABASE_ID'),
     ordersTableId: requireEnv('APPWRITE_ORDERS_TABLE_ID'),
     orderItemsTableId: requireEnv('APPWRITE_ORDER_ITEMS_TABLE_ID'),
+    stripeEventsTableId:
+      process.env.APPWRITE_STRIPE_EVENTS_TABLE_ID?.trim() || 'stripe_events',
   };
 }
 

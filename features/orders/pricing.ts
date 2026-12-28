@@ -10,7 +10,7 @@ import { DEFAULT_CURRENCY } from '@/lib/money';
 import type { CreateOrderItemInput } from '@/lib/validation/orders';
 
 import {
-  DEMO_ORDER_STATUS,
+  PENDING_PAYMENT_STATUS,
   type OrderItemDto,
   type OrderStatus,
 } from './types';
@@ -102,7 +102,7 @@ export function prepareOrderDraft(
     ok: true,
     draft: {
       currency: DEFAULT_CURRENCY,
-      status: DEMO_ORDER_STATUS,
+      status: PENDING_PAYMENT_STATUS,
       subtotalMinor,
       totalMinor: subtotalMinor,
       itemCount,

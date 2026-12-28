@@ -12,6 +12,10 @@ import {
   generateOrderNumber,
   prepareOrderDraft,
 } from './pricing';
+import {
+  resolveNextOrderStatus,
+  verifyPaymentIntentMatchesOrder,
+} from './status';
 
 const [firstProduct, secondProduct] = getAllProducts();
 
@@ -90,7 +94,7 @@ describe('order validation & server-side pricing', () => {
     expect(result.ok).toBe(true);
     if (result.ok) {
       expect(result.draft.currency).toBe('USD');
-      expect(result.draft.status).toBe('demo_completed');
+      expect(result.draft.status).toBe('pending_payment');
       expect(result.draft.itemCount).toBe(3);
       expect(result.draft.subtotalMinor).toBe(
         firstProduct.priceMinor * 2 + secondProduct.priceMinor,
@@ -227,5 +231,60 @@ describe('order validation & server-side pricing', () => {
       page: 1,
       limit: 50,
     });
+  });
+
+  it('enforces monotonic Stripe webhook order status transitions', () => {
+    expect(resolveNextOrderStatus('pending_payment', 'processing')).toEqual({
+      shouldUpdate: true,
+      nextStatus: 'processing',
+    });
+    expect(resolveNextOrderStatus('processing', 'paid')).toEqual({
+      shouldUpdate: true,
+      nextStatus: 'paid',
+    });
+    expect(resolveNextOrderStatus('payment_failed', 'paid')).toEqual({
+      shouldUpdate: true,
+      nextStatus: 'paid',
+    });
+    // Terminal paid orders must never downgrade on out-of-order events
+    expect(resolveNextOrderStatus('paid', 'payment_failed')).toEqual({
+      shouldUpdate: false,
+      nextStatus: 'paid',
+    });
+    expect(resolveNextOrderStatus('paid', 'cancelled')).toEqual({
+      shouldUpdate: false,
+      nextStatus: 'paid',
+    });
+    expect(resolveNextOrderStatus('demo_completed', 'cancelled')).toEqual({
+      shouldUpdate: false,
+      nextStatus: 'demo_completed',
+    });
+    expect(resolveNextOrderStatus('cancelled', 'payment_failed')).toEqual({
+      shouldUpdate: false,
+      nextStatus: 'cancelled',
+    });
+  });
+
+  it('verifies PaymentIntent amount and currency against server order totals', () => {
+    expect(
+      verifyPaymentIntentMatchesOrder(
+        { totalMinor: 48000, currency: 'USD' },
+        { amount: 48000, currency: 'usd' },
+      ),
+    ).toEqual({ ok: true });
+
+    expect(
+      verifyPaymentIntentMatchesOrder(
+        { totalMinor: 48000, currency: 'USD' },
+        { amount: 100, currency: 'usd' },
+      ).ok,
+    ).toBe(false);
+
+    expect(
+      verifyPaymentIntentMatchesOrder(
+        { totalMinor: 48000, currency: 'USD' },
+        { amount: 48000, currency: 'eur' },
+      ).ok,
+    ).toBe(false);
   });
 });
