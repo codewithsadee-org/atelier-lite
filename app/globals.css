@@ -100,3 +100,49 @@
     @apply outline-2 outline-offset-4 outline-ring;
   }
 }
+
+@keyframes atelier-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.atelier-skeleton {
+  background-color: var(--secondary);
+  background-image: linear-gradient(
+    90deg,
+    var(--secondary) 0%,
+    var(--muted) 50%,
+    var(--secondary) 100%
+  );
+  background-size: 200% 100%;
+  animation: atelier-shimmer 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes atelier-route-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.atelier-route-enter {
+  animation: atelier-route-enter 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atelier-skeleton {
+    animation: none;
+    background-image: none;
+  }
+  .atelier-route-enter {
+    animation: none;
+  }
+}

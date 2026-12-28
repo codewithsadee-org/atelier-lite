@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 
 import { buttonVariants } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useCart } from '@/features/cart/cart-context';
 import { formatMoney } from '@/lib/money';
 
@@ -24,9 +25,47 @@ export function CartView() {
       <div
         aria-busy='true'
         aria-label='Loading cart'
-        className='py-12 text-sm text-muted-foreground'
+        className='grid gap-10 lg:grid-cols-[1fr_22rem] lg:items-start lg:gap-12'
       >
-        Loading cart…
+        <span className='sr-only'>Loading cart…</span>
+        <div className='divide-y divide-border border-y border-border'>
+          {Array.from({ length: 2 }).map((_, index) => (
+            <div
+              key={index}
+              className='flex gap-4 py-6 sm:gap-6'
+            >
+              <Skeleton className='aspect-3/4 w-20 shrink-0 sm:w-24' />
+              <div className='flex flex-1 flex-col justify-between gap-4 sm:flex-row'>
+                <div className='space-y-2.5'>
+                  <Skeleton className='h-5 w-40' />
+                  <Skeleton className='h-3.5 w-28' />
+                  <Skeleton className='h-9 w-28' />
+                </div>
+                <Skeleton className='h-5 w-16' />
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <aside className='border border-border bg-card p-6 sm:p-8'>
+          <Skeleton className='h-7 w-28' />
+          <div className='mt-6 space-y-3 border-b border-border pb-6'>
+            <div className='flex justify-between'>
+              <Skeleton className='h-4 w-16' />
+              <Skeleton className='h-4 w-10' />
+            </div>
+            <div className='flex justify-between'>
+              <Skeleton className='h-4 w-20' />
+              <Skeleton className='h-4 w-16' />
+            </div>
+          </div>
+          <div className='mt-6 flex items-baseline justify-between'>
+            <Skeleton className='h-3.5 w-32' />
+            <Skeleton className='h-8 w-24' />
+          </div>
+          <Skeleton className='mt-6 h-12 w-full' />
+          <Skeleton className='mt-3 h-11 w-full' />
+        </aside>
       </div>
     );
   }

@@ -2,12 +2,23 @@ import { ArrowUpRight } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 
+import { AtelierSpotlight } from '@/components/home/atelier-spotlight';
+import { BrandStory } from '@/components/home/brand-story';
+import { CategoryEdit } from '@/components/home/category-edit';
+import { WinterCampaign } from '@/components/home/winter-campaign';
+import { Reveal, StaggerGroup, StaggerItem } from '@/components/motion/reveal';
 import { ProductGrid } from '@/components/products/product-grid';
 import { buttonVariants } from '@/components/ui/button';
-import { getFeaturedProducts } from '@/features/catalogue/helpers';
+import {
+  getAllProducts,
+  getFeaturedProducts,
+} from '@/features/catalogue/helpers';
 
 export default function Page() {
   const featuredProducts = getFeaturedProducts();
+  const spotlightProducts = getAllProducts().filter(
+    (product) => !product.featured,
+  );
 
   return (
     <>
@@ -29,41 +40,56 @@ export default function Page() {
         />
 
         <div className='relative z-10 mx-auto w-full max-w-7xl px-6 py-12 sm:px-10 sm:py-20 lg:px-16'>
-          <div className='max-w-lg text-background'>
-            <p className='text-xs font-medium tracking-[0.24em] text-background/85 uppercase'>
-              Collection 01
-            </p>
-            <h1
-              id='hero-heading'
-              className='mt-4 font-heading text-5xl leading-[0.95] font-medium tracking-tight sm:text-6xl lg:text-8xl'
-            >
-              A study in <em className='block'>simplicity.</em>
-            </h1>
-            <p className='mt-5 max-w-sm text-sm leading-relaxed text-background/90 sm:text-base'>
-              Clean lines, soft neutrals, and simple silhouettes for the
-              everyday wardrobe.
-            </p>
-            <Link
-              href='/shop'
-              className={buttonVariants({
-                className:
-                  'mt-8 h-11 gap-3 rounded-none border border-background bg-background px-6 text-foreground hover:bg-background/90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-background motion-reduce:transition-none motion-reduce:active:translate-y-0',
-              })}
-            >
-              Shop collection <ArrowUpRight aria-hidden='true' />
-            </Link>
-          </div>
+          <StaggerGroup
+            immediate
+            staggerDelay={0.09}
+            delayChildren={0.05}
+            className='max-w-lg text-background'
+          >
+            <StaggerItem y={10}>
+              <p className='text-xs font-medium tracking-[0.24em] text-background/85 uppercase'>
+                Collection 01
+              </p>
+            </StaggerItem>
+            <StaggerItem y={14}>
+              <h1
+                id='hero-heading'
+                className='mt-4 font-heading text-5xl leading-[0.95] font-medium tracking-tight sm:text-6xl lg:text-8xl'
+              >
+                A study in <em className='block'>simplicity.</em>
+              </h1>
+            </StaggerItem>
+            <StaggerItem y={12}>
+              <p className='mt-5 max-w-sm text-sm leading-relaxed text-background/90 sm:text-base'>
+                Clean lines, soft neutrals, and simple silhouettes for the
+                everyday wardrobe.
+              </p>
+            </StaggerItem>
+            <StaggerItem y={10}>
+              <Link
+                href='/shop'
+                className={buttonVariants({
+                  className:
+                    'mt-8 h-11 gap-3 rounded-none border border-background bg-background px-6 text-foreground hover:bg-background/90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-background motion-reduce:transition-none motion-reduce:active:translate-y-0',
+                })}
+              >
+                Shop collection <ArrowUpRight aria-hidden='true' />
+              </Link>
+            </StaggerItem>
+          </StaggerGroup>
         </div>
       </section>
 
       <div className='mx-auto max-w-7xl px-6 sm:px-10 lg:px-16'>
+        <CategoryEdit />
+
         <section
           aria-labelledby='featured-heading'
-          className='py-12 sm:py-16 lg:py-20'
+          className='border-t border-border py-14 sm:py-20 lg:py-24'
         >
-          <div className='flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between'>
+          <Reveal className='flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between'>
             <div>
-              <p className='text-xs font-medium tracking-[0.18em] text-accent-foreground uppercase'>
+              <p className='text-xs font-medium tracking-[0.2em] text-accent-foreground uppercase'>
                 Featured collection
               </p>
               <h2
@@ -83,32 +109,26 @@ export default function Page() {
                 className='size-4'
               />
             </Link>
-          </div>
+          </Reveal>
 
-          <div className='mt-8 sm:mt-10'>
+          <Reveal
+            delay={0.08}
+            className='mt-8 sm:mt-10'
+          >
             <ProductGrid
               products={featuredProducts}
               columns={4}
               headingLevel='h3'
             />
-          </div>
+          </Reveal>
         </section>
+      </div>
 
-        <section
-          aria-labelledby='about-heading'
-          className='mx-auto max-w-xl border-t border-border py-16 text-center sm:py-24'
-        >
-          <h2
-            id='about-heading'
-            className='font-heading text-4xl leading-none font-medium sm:text-5xl'
-          >
-            About Atelier
-          </h2>
-          <p className='mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base'>
-            Atelier is a fictional fashion label exploring how proportion and a
-            quiet palette can shape the clothes we reach for every day.
-          </p>
-        </section>
+      <WinterCampaign />
+
+      <div className='mx-auto max-w-7xl px-6 sm:px-10 lg:px-16'>
+        <AtelierSpotlight products={spotlightProducts} />
+        <BrandStory />
       </div>
     </>
   );

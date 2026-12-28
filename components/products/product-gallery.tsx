@@ -1,8 +1,10 @@
 'use client';
 
+import { AnimatePresence, motion } from 'motion/react';
 import Image from 'next/image';
 import { useState } from 'react';
 
+import { EDITORIAL_EASE } from '@/components/motion/reveal';
 import type { ProductImage } from '@/features/catalogue/types';
 
 type ProductGalleryProps = {
@@ -11,19 +13,46 @@ type ProductGalleryProps = {
 
 export function ProductGallery({ images }: ProductGalleryProps) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [loadedSrcs, setLoadedSrcs] = useState<Record<string, boolean>>({});
   const currentImage = images[activeIndex] ?? images[0];
+  const isCurrentLoaded = Boolean(loadedSrcs[currentImage.src]);
+
+  function markLoaded(src: string) {
+    setLoadedSrcs((prev) => (prev[src] ? prev : { ...prev, [src]: true }));
+  }
 
   return (
     <div className='flex flex-col gap-3'>
       <div className='relative aspect-[3/4] w-full overflow-hidden border border-border bg-secondary'>
-        <Image
-          src={currentImage.src}
-          alt={currentImage.alt}
-          fill
-          priority
-          sizes='(min-width: 1024px) 50vw, 100vw'
-          className='object-cover object-top'
-        />
+        {!isCurrentLoaded ? (
+          <div
+            aria-hidden='true'
+            className='atelier-skeleton absolute inset-0'
+          />
+        ) : null}
+        <AnimatePresence
+          mode='wait'
+          initial={false}
+        >
+          <motion.div
+            key={currentImage.src}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.28, ease: EDITORIAL_EASE }}
+            className='absolute inset-0'
+          >
+            <Image
+              src={currentImage.src}
+              alt={currentImage.alt}
+              fill
+              priority={activeIndex === 0}
+              sizes='(min-width: 1024px) 50vw, 100vw'
+              onLoad={() => markLoaded(currentImage.src)}
+              className='object-cover object-top'
+            />
+          </motion.div>
+        </AnimatePresence>
       </div>
 
       {images.length > 1 ? (
@@ -43,8 +72,8 @@ export function ProductGallery({ images }: ProductGalleryProps) {
                 onClick={() => setActiveIndex(index)}
                 className={
                   isSelected
-                    ? 'relative aspect-[3/4] overflow-hidden border-2 border-primary bg-secondary'
-                    : 'relative aspect-[3/4] overflow-hidden border border-border bg-secondary opacity-75 hover:opacity-100'
+                    ? 'relative aspect-[3/4] overflow-hidden border-2 border-primary bg-secondary transition-opacity duration-200 motion-reduce:transition-none'
+                    : 'relative aspect-[3/4] overflow-hidden border border-border bg-secondary opacity-70 transition-opacity duration-200 hover:opacity-100 motion-reduce:transition-none'
                 }
               >
                 <Image

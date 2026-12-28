@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState } from 'react';
 
 import { Button, buttonVariants } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useCart } from '@/features/cart/cart-context';
 import { formatMoney } from '@/lib/money';
 
@@ -185,12 +186,73 @@ export function CheckoutView() {
     }
   }
 
-  if (!isHydrated || isRedirecting) {
+  if (isRedirecting) {
     return (
-      <div className='border border-border bg-card px-6 py-12 text-center text-sm text-muted-foreground'>
-        {isRedirecting
-          ? 'Order confirmed — redirecting to your receipt...'
-          : 'Loading your cart...'}
+      <div
+        aria-busy='true'
+        className='border border-border bg-card px-6 py-12 text-center text-sm text-muted-foreground'
+      >
+        Order confirmed — redirecting to your receipt...
+      </div>
+    );
+  }
+
+  if (!isHydrated) {
+    return (
+      <div
+        aria-busy='true'
+        aria-label='Loading checkout'
+        className='grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start'
+      >
+        <span className='sr-only'>Loading checkout…</span>
+        <div className='space-y-6'>
+          <div className='border border-border bg-card p-6'>
+            <Skeleton className='h-4 w-60' />
+            <Skeleton className='mt-3 h-4 w-full max-w-lg' />
+            <Skeleton className='mt-2 h-4 w-3/4 max-w-md' />
+          </div>
+          <div className='border border-border bg-card'>
+            <div className='flex items-center justify-between border-b border-border px-6 py-4'>
+              <Skeleton className='h-6 w-32' />
+              <Skeleton className='h-3.5 w-16' />
+            </div>
+            <div className='divide-y divide-border'>
+              {Array.from({ length: 2 }).map((_, index) => (
+                <div
+                  key={index}
+                  className='flex gap-4 px-6 py-5 sm:gap-5'
+                >
+                  <Skeleton className='aspect-3/4 w-16 shrink-0 sm:w-20' />
+                  <div className='flex flex-1 flex-col justify-between gap-2 sm:flex-row'>
+                    <div className='space-y-2'>
+                      <Skeleton className='h-5 w-40' />
+                      <Skeleton className='h-3.5 w-32' />
+                    </div>
+                    <Skeleton className='h-4 w-16' />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+        <aside className='border border-border bg-card p-6 sm:p-8'>
+          <Skeleton className='h-7 w-28' />
+          <div className='mt-6 space-y-3 border-b border-border pb-6'>
+            <div className='flex justify-between'>
+              <Skeleton className='h-4 w-20' />
+              <Skeleton className='h-4 w-16' />
+            </div>
+            <div className='flex justify-between'>
+              <Skeleton className='h-4 w-20' />
+              <Skeleton className='h-4 w-28' />
+            </div>
+          </div>
+          <div className='mt-6 flex items-baseline justify-between'>
+            <Skeleton className='h-3.5 w-28' />
+            <Skeleton className='h-7 w-24' />
+          </div>
+          <Skeleton className='mt-6 h-12 w-full' />
+        </aside>
       </div>
     );
   }
