@@ -522,6 +522,11 @@ export async function processStripePaymentIntentWebhook(event: Stripe.Event): Pr
       ];
       if (transition.nextStatus !== PAID_ORDER_STATUS) {
         updateQueries.push(Query.notEqual('status', CANCELLED_ORDER_STATUS));
+        if (orderRow.stripePaymentIntentId) {
+          updateQueries.push(
+            Query.equal('stripePaymentIntentId', paymentIntent.id),
+          );
+        }
       }
 
       await tablesDB.updateRows<OrderRow>({
@@ -551,12 +556,19 @@ export async function processStripePaymentIntentWebhook(event: Stripe.Event): Pr
     }
 
     if (error instanceof AppwriteException && error.code === 409) {
-      return {
-        duplicate: true,
-        handled: true,
-        orderId: orderRow?.$id ?? null,
-        status: orderRow?.status ?? null,
-      };
+      const existingEvent = await tablesDB.listRows<StripeEventRow>({
+        databaseId: config.databaseId,
+        tableId: config.stripeEventsTableId,
+        queries: [Query.equal('eventId', event.id), Query.limit(1)],
+      });
+      if (existingEvent.rows.length > 0) {
+        return {
+          duplicate: true,
+          handled: true,
+          orderId: orderRow?.$id ?? null,
+          status: orderRow?.status ?? null,
+        };
+      }
     }
 
     throw error;
