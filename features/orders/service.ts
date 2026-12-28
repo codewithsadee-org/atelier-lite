@@ -218,10 +218,14 @@ async function ensurePaymentIntentForOrder(
     updateOrderData.failureMessage = null;
   }
 
-  await tablesDB.updateRow<OrderRow>({
+  await tablesDB.updateRows<OrderRow>({
     databaseId: config.databaseId,
     tableId: config.ordersTableId,
-    rowId: orderRow.$id,
+    queries: [
+      Query.equal('$id', orderRow.$id),
+      Query.notEqual('status', PAID_ORDER_STATUS),
+      Query.notEqual('status', DEMO_ORDER_STATUS),
+    ],
     data: updateOrderData,
   });
 
