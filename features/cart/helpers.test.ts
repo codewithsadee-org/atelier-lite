@@ -10,6 +10,7 @@ import {
   getCartLineKey,
   getCartSubtotalMinor,
   removeCartLine,
+  removePurchasedLines,
   resolveCartLines,
   sanitizeCartLines,
   updateCartLineQuantity,
@@ -233,5 +234,31 @@ describe('cart helpers', () => {
       addedQuantity: 0,
       reason: 'max-lines',
     });
+  });
+
+  it('removes only purchased quantities so concurrent tab additions are preserved', () => {
+    const purchasedLine: CartLine = {
+      productId: firstProduct.id,
+      size: firstProduct.availableSizes[0],
+      color: firstProduct.availableColors[0],
+      quantity: 2,
+    };
+    const concurrentNewLine: CartLine = {
+      productId: secondProduct.id,
+      size: secondProduct.availableSizes[0],
+      color: secondProduct.availableColors[0],
+      quantity: 1,
+    };
+
+    const currentCart: CartLine[] = [
+      { ...purchasedLine, quantity: 3 },
+      concurrentNewLine,
+    ];
+
+    expect(removePurchasedLines(currentCart, [purchasedLine])).toEqual([
+      { ...purchasedLine, quantity: 1 },
+      concurrentNewLine,
+    ]);
+    expect(removePurchasedLines([purchasedLine], [purchasedLine])).toEqual([]);
   });
 });

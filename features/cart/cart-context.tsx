@@ -13,6 +13,7 @@ import {
   getCartItemCount,
   getCartSubtotalMinor,
   removeCartLine,
+  removePurchasedLines,
   resolveCartLines,
   updateCartLineQuantity,
 } from './helpers';
@@ -108,6 +109,7 @@ type CartContextValue = {
   addItem: (line: CartLine) => AddCartLineResult;
   updateQuantity: (key: string, quantity: number) => void;
   removeItem: (key: string) => void;
+  consumePurchasedLines: (purchasedLines: readonly CartLine[]) => void;
   clearCart: () => void;
 };
 
@@ -144,6 +146,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setCartSnapshot(removeCartLine(current, key));
   }, []);
 
+  const consumePurchasedLines = useCallback(
+    (purchasedLines: readonly CartLine[]) => {
+      const current = getLatestCartForMutation();
+      setCartSnapshot(removePurchasedLines(current, purchasedLines));
+    },
+    [],
+  );
+
   const clearCart = useCallback(() => {
     setCartSnapshot([]);
   }, []);
@@ -159,9 +169,18 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       addItem,
       updateQuantity,
       removeItem,
+      consumePurchasedLines,
       clearCart,
     };
-  }, [lines, isHydrated, addItem, updateQuantity, removeItem, clearCart]);
+  }, [
+    lines,
+    isHydrated,
+    addItem,
+    updateQuantity,
+    removeItem,
+    consumePurchasedLines,
+    clearCart,
+  ]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
