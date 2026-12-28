@@ -4,6 +4,7 @@ import { Cormorant_Garamond, Inter } from 'next/font/google';
 
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
+import { MotionProvider } from '@/components/motion/motion-provider';
 import { CartProvider } from '@/features/cart/cart-context';
 
 import './globals.css';
@@ -38,11 +39,13 @@ export default function RootLayout({
         className={`${inter.variable} ${cormorant.variable}`}
       >
         <body className='flex min-h-svh flex-col antialiased'>
-          <CartProvider>
-            <SiteHeader />
-            <main className='flex-1'>{children}</main>
-            <SiteFooter />
-          </CartProvider>
+          <MotionProvider>
+            <CartProvider>
+              <SiteHeader />
+              <main className='flex-1'>{children}</main>
+              <SiteFooter />
+            </CartProvider>
+          </MotionProvider>
         </body>
       </html>
     </ClerkProvider>

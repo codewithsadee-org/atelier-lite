@@ -1,8 +1,10 @@
 'use client';
 
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import Link from 'next/link';
 import { useState } from 'react';
 
+import { EDITORIAL_EASE } from '@/components/motion/reveal';
 import { Button } from '@/components/ui/button';
 import { useCart } from '@/features/cart/cart-context';
 import { MAX_CART_LINES } from '@/features/cart/types';
@@ -23,6 +25,7 @@ type ValidationErrors = {
 
 export function ProductPurchasePanel({ product }: ProductPurchasePanelProps) {
   const { addItem } = useCart();
+  const prefersReducedMotion = useReducedMotion();
   const [selectedSize, setSelectedSize] = useState('');
   const [selectedColor, setSelectedColor] = useState('');
   const [quantity, setQuantity] = useState(1);
@@ -142,21 +145,32 @@ export function ProductPurchasePanel({ product }: ProductPurchasePanelProps) {
           Add to cart
         </Button>
 
-        {feedback ? (
-          <div
-            role='status'
-            aria-live='polite'
-            className='flex flex-wrap items-center justify-between gap-3 border border-border bg-secondary px-4 py-3 text-sm leading-relaxed text-foreground'
-          >
-            <p>{feedback}</p>
-            <Link
-              href='/cart'
-              className='font-medium underline underline-offset-4 hover:text-foreground/80'
+        <AnimatePresence mode='wait'>
+          {feedback ? (
+            <motion.div
+              key={feedback}
+              role='status'
+              aria-live='polite'
+              initial={
+                prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 }
+              }
+              animate={{ opacity: 1, y: 0 }}
+              exit={
+                prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }
+              }
+              transition={{ duration: 0.25, ease: EDITORIAL_EASE }}
+              className='flex flex-wrap items-center justify-between gap-3 border border-border bg-secondary px-4 py-3 text-sm leading-relaxed text-foreground'
             >
-              View cart
-            </Link>
-          </div>
-        ) : null}
+              <p>{feedback}</p>
+              <Link
+                href='/cart'
+                className='font-medium underline underline-offset-4 hover:text-foreground/80'
+              >
+                View cart
+              </Link>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
       </div>
     </form>
   );
