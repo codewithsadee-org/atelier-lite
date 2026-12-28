@@ -122,9 +122,27 @@
   animation: atelier-shimmer 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
+@keyframes atelier-route-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.atelier-route-enter {
+  animation: atelier-route-enter 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .atelier-skeleton {
     animation: none;
     background-image: none;
+  }
+  .atelier-route-enter {
+    animation: none;
   }
 }
