@@ -1,21 +1,72 @@
 'use client';
 
+import { Elements } from '@stripe/react-stripe-js';
+import { loadStripe, type Appearance } from '@stripe/stripe-js';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { Button, buttonVariants } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCart } from '@/features/cart/cart-context';
 import { formatMoney } from '@/lib/money';
 
-const CHECKOUT_KEY_STORAGE_KEY = 'atelier_checkout_key_v1';
+import { StripePaymentForm } from './stripe-payment-form';
+
+export const CHECKOUT_KEY_STORAGE_KEY = 'atelier_checkout_key_v1';
+
+const publishableKey =
+  process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim() ?? '';
+const stripePromise = publishableKey ? loadStripe(publishableKey) : null;
+
+const STRIPE_APPEARANCE: Appearance = {
+  theme: 'flat',
+  variables: {
+    colorPrimary: '#302923',
+    colorBackground: '#FDFBF7',
+    colorText: '#2A231E',
+    colorDanger: '#B43C2F',
+    fontFamily: 'Inter, system-ui, sans-serif',
+    borderRadius: '0px',
+    spacingUnit: '4px',
+  },
+  rules: {
+    '.Input': {
+      border: '1px solid #DCD4C8',
+      backgroundColor: '#FFFFFF',
+      boxShadow: 'none',
+    },
+    '.Input:focus': {
+      border: '1px solid #302923',
+      boxShadow: 'none',
+    },
+    '.Tab': {
+      border: '1px solid #DCD4C8',
+      backgroundColor: '#F6F2EB',
+      boxShadow: 'none',
+    },
+    '.Tab--selected': {
+      border: '1px solid #302923',
+      backgroundColor: '#FFFFFF',
+      boxShadow: 'none',
+    },
+  },
+};
 
 type StoredCheckoutKey = {
   signature: string;
   key: string;
+};
+
+type PaymentIntentSession = {
+  orderId: string;
+  orderNumber: string;
+  amountMinor: number;
+  currency: string;
+  clientSecret: string;
+  signature: string;
 };
 
 function generateCheckoutKey(): string {
@@ -69,17 +120,10 @@ function writeStoredCheckoutKey(entry: StoredCheckoutKey | null): boolean {
 
 export function CheckoutView() {
   const router = useRouter();
-  const {
-    lines,
-    items,
-    itemCount,
-    subtotalMinor,
-    isHydrated,
-    consumePurchasedLines,
-  } = useCart();
+  const { lines, items, itemCount, subtotalMinor, isHydrated } = useCart();
 
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isRedirecting, setIsRedirecting] = useState(false);
+  const [session, setSession] = useState<PaymentIntentSession | null>(null);
+  const [isInitializing, setIsInitializing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const cartSignature = useMemo(
@@ -97,160 +141,149 @@ export function CheckoutView() {
   const keyStateRef = useRef<StoredCheckoutKey | null>(null);
   const storagePersistedRef = useRef(true);
 
-  function getCheckoutKeyForCurrentCart(): string {
-    const stored = readStoredCheckoutKey();
-    if (stored.available && storagePersistedRef.current) {
-      if (stored.value && stored.value.signature === cartSignature) {
-        keyStateRef.current = stored.value;
-        return stored.value.key;
-      }
-    } else if (
-      keyStateRef.current &&
-      keyStateRef.current.signature === cartSignature
-    ) {
-      return keyStateRef.current.key;
+  useEffect(() => {
+    if (!isHydrated || lines.length === 0 || !stripePromise) {
+      return;
     }
-
-    const nextEntry: StoredCheckoutKey = {
-      signature: cartSignature,
-      key: generateCheckoutKey(),
-    };
-    keyStateRef.current = nextEntry;
-    storagePersistedRef.current = writeStoredCheckoutKey(nextEntry);
-    return nextEntry.key;
-  }
-
-  function clearStoredCheckoutKey() {
-    keyStateRef.current = null;
-    storagePersistedRef.current = writeStoredCheckoutKey(null);
-  }
-
-  async function handlePlaceDemoOrder() {
-    if (isSubmitting || isRedirecting || lines.length === 0) {
+    if (session && session.signature === cartSignature) {
       return;
     }
 
-    setIsSubmitting(true);
-    setErrorMessage(null);
+    let cancelled = false;
 
-    const checkoutKey = getCheckoutKeyForCurrentCart();
-    const submittedItems = lines.map(
-      ({ productId, size, color, quantity }) => ({
-        productId,
-        size,
-        color,
-        quantity,
-      }),
-    );
-
-    try {
-      const response = await fetch('/api/orders', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          checkoutKey,
-          items: submittedItems,
-        }),
-      });
-
-      const payload = (await response.json().catch(() => null)) as {
-        order?: { id?: string };
-        error?: string;
-      } | null;
-
-      if (!response.ok || !payload?.order?.id) {
-        if (response.status === 409) {
-          clearStoredCheckoutKey();
+    function resolveCheckoutKey(): string {
+      const stored = readStoredCheckoutKey();
+      if (stored.available && storagePersistedRef.current) {
+        if (stored.value && stored.value.signature === cartSignature) {
+          keyStateRef.current = stored.value;
+          return stored.value.key;
         }
-        setErrorMessage(
-          payload?.error ??
-            'Unable to place your demo order right now. Your cart has been preserved.',
-        );
-        setIsSubmitting(false);
-        return;
+      } else if (
+        keyStateRef.current &&
+        keyStateRef.current.signature === cartSignature
+      ) {
+        return keyStateRef.current.key;
       }
 
-      setIsRedirecting(true);
-      clearStoredCheckoutKey();
-      consumePurchasedLines(submittedItems);
-      router.replace(
-        `/checkout/success/${encodeURIComponent(payload.order.id)}`,
-      );
-    } catch {
-      setErrorMessage(
-        'Network error while placing your demo order. Your cart has been preserved — please try again.',
-      );
-      setIsSubmitting(false);
+      const nextEntry: StoredCheckoutKey = {
+        signature: cartSignature,
+        key: generateCheckoutKey(),
+      };
+      keyStateRef.current = nextEntry;
+      storagePersistedRef.current = writeStoredCheckoutKey(nextEntry);
+      return nextEntry.key;
     }
-  }
 
-  if (isRedirecting) {
-    return (
-      <div
-        aria-busy='true'
-        className='border border-border bg-card px-6 py-12 text-center text-sm text-muted-foreground'
-      >
-        Order confirmed — redirecting to your receipt...
-      </div>
-    );
-  }
+    async function initPaymentIntent() {
+      setIsInitializing(true);
+      setErrorMessage(null);
+
+      const checkoutKey = resolveCheckoutKey();
+      const submittedItems = lines.map(
+        ({ productId, size, color, quantity }) => ({
+          productId,
+          size,
+          color,
+          quantity,
+        }),
+      );
+
+      try {
+        const response = await fetch('/api/checkout/payment-intent', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            checkoutKey,
+            items: submittedItems,
+          }),
+        });
+
+        const payload = (await response.json().catch(() => null)) as {
+          orderId?: string;
+          orderNumber?: string;
+          amountMinor?: number;
+          currency?: string;
+          clientSecret?: string | null;
+          alreadyPaid?: boolean;
+          error?: string;
+        } | null;
+
+        if (cancelled) return;
+
+        if (!response.ok || !payload?.orderId) {
+          if (response.status === 409) {
+            keyStateRef.current = null;
+            storagePersistedRef.current = writeStoredCheckoutKey(null);
+          }
+          setErrorMessage(
+            payload?.error ??
+              'Unable to initialize Stripe checkout right now. Please refresh and try again.',
+          );
+          setIsInitializing(false);
+          return;
+        }
+
+        if (payload.alreadyPaid) {
+          router.replace(
+            `/checkout/success/${encodeURIComponent(payload.orderId)}`,
+          );
+          return;
+        }
+
+        if (!payload.clientSecret) {
+          setErrorMessage('Payment session could not be initialized.');
+          setIsInitializing(false);
+          return;
+        }
+
+        setSession({
+          orderId: payload.orderId,
+          orderNumber: payload.orderNumber ?? '',
+          amountMinor: payload.amountMinor ?? subtotalMinor,
+          currency: payload.currency ?? 'USD',
+          clientSecret: payload.clientSecret,
+          signature: cartSignature,
+        });
+        setIsInitializing(false);
+      } catch {
+        if (cancelled) return;
+        setErrorMessage(
+          'Network error while initializing payment. Your cart has been preserved — please try again.',
+        );
+        setIsInitializing(false);
+      }
+    }
+
+    void initPaymentIntent();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [cartSignature, isHydrated, lines, router, session, subtotalMinor]);
 
   if (!isHydrated) {
     return (
       <div
         aria-busy='true'
         aria-label='Loading checkout'
-        className='grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start'
+        className='grid gap-10 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start'
       >
         <span className='sr-only'>Loading checkout…</span>
         <div className='space-y-6'>
           <div className='border border-border bg-card p-6'>
             <Skeleton className='h-4 w-60' />
             <Skeleton className='mt-3 h-4 w-full max-w-lg' />
-            <Skeleton className='mt-2 h-4 w-3/4 max-w-md' />
           </div>
-          <div className='border border-border bg-card'>
-            <div className='flex items-center justify-between border-b border-border px-6 py-4'>
-              <Skeleton className='h-6 w-32' />
-              <Skeleton className='h-3.5 w-16' />
-            </div>
-            <div className='divide-y divide-border'>
-              {Array.from({ length: 2 }).map((_, index) => (
-                <div
-                  key={index}
-                  className='flex gap-4 px-6 py-5 sm:gap-5'
-                >
-                  <Skeleton className='aspect-3/4 w-16 shrink-0 sm:w-20' />
-                  <div className='flex flex-1 flex-col justify-between gap-2 sm:flex-row'>
-                    <div className='space-y-2'>
-                      <Skeleton className='h-5 w-40' />
-                      <Skeleton className='h-3.5 w-32' />
-                    </div>
-                    <Skeleton className='h-4 w-16' />
-                  </div>
-                </div>
-              ))}
-            </div>
+          <div className='border border-border bg-card p-6'>
+            <Skeleton className='h-6 w-36' />
+            <Skeleton className='mt-4 h-44 w-full' />
           </div>
         </div>
         <aside className='border border-border bg-card p-6 sm:p-8'>
           <Skeleton className='h-7 w-28' />
-          <div className='mt-6 space-y-3 border-b border-border pb-6'>
-            <div className='flex justify-between'>
-              <Skeleton className='h-4 w-20' />
-              <Skeleton className='h-4 w-16' />
-            </div>
-            <div className='flex justify-between'>
-              <Skeleton className='h-4 w-20' />
-              <Skeleton className='h-4 w-28' />
-            </div>
-          </div>
-          <div className='mt-6 flex items-baseline justify-between'>
-            <Skeleton className='h-3.5 w-28' />
-            <Skeleton className='h-7 w-24' />
-          </div>
+          <Skeleton className='mt-6 h-24 w-full' />
           <Skeleton className='mt-6 h-12 w-full' />
         </aside>
       </div>
@@ -264,8 +297,7 @@ export function CheckoutView() {
           Your cart is empty
         </h2>
         <p className='mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted-foreground'>
-          Add pieces from the collection before proceeding to simulated
-          checkout.
+          Add pieces from the collection before proceeding to checkout.
         </p>
         <Link
           href='/shop'
@@ -281,8 +313,16 @@ export function CheckoutView() {
     );
   }
 
+  const activeSession =
+    session && session.signature === cartSignature ? session : null;
+  const displayedError =
+    errorMessage ??
+    (!stripePromise
+      ? 'Stripe publishable key is not configured. Add NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY to .env.local.'
+      : null);
+
   return (
-    <div className='grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start'>
+    <div className='grid gap-10 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start'>
       <div className='space-y-6'>
         <div className='border border-border bg-card p-6'>
           <div className='flex items-start gap-3'>
@@ -292,117 +332,126 @@ export function CheckoutView() {
             />
             <div>
               <p className='text-xs font-medium tracking-[0.18em] text-foreground uppercase'>
-                Simulated checkout — no payment collected
+                Secure payment via Stripe (Test Mode)
               </p>
               <p className='mt-1.5 text-sm leading-relaxed text-muted-foreground'>
-                Atelier Lite is a demonstration storefront. No card details or
-                real payment are requested; confirming saves a demonstration
-                order to your account history.
+                Order totals are calculated on the server from the Atelier
+                catalogue. Payment confirmation is verified exclusively via
+                signed Stripe webhooks.
               </p>
             </div>
           </div>
         </div>
 
-        <div className='border border-border bg-card'>
-          <div className='flex items-center justify-between border-b border-border px-6 py-4'>
-            <h2 className='font-heading text-xl font-medium text-foreground'>
-              Order review
-            </h2>
-            <span className='text-xs tracking-[0.14em] text-muted-foreground uppercase'>
-              {itemCount} {itemCount === 1 ? 'item' : 'items'}
-            </span>
-          </div>
+        <div className='border border-border bg-card p-6 sm:p-8'>
+          <h2 className='font-heading text-2xl font-medium text-foreground'>
+            Payment details
+          </h2>
 
-          <ul className='divide-y divide-border'>
-            {items.map((line) => (
-              <li
-                key={line.key}
-                className='flex gap-4 px-6 py-5 sm:gap-5'
+          <div className='mt-6'>
+            {displayedError ? (
+              <div
+                role='alert'
+                className='border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive'
               >
-                <div className='relative aspect-3/4 w-16 shrink-0 overflow-hidden bg-muted sm:w-20'>
-                  <Image
-                    src={line.product.images[0].src}
-                    alt={line.product.images[0].alt}
-                    fill
-                    sizes='80px'
-                    className='object-cover'
-                  />
+                {displayedError}
+              </div>
+            ) : null}
+
+            {isInitializing || (!activeSession && !displayedError) ? (
+              <div
+                aria-busy='true'
+                className='space-y-4'
+              >
+                <Skeleton className='h-11 w-full' />
+                <div className='grid grid-cols-2 gap-4'>
+                  <Skeleton className='h-11 w-full' />
+                  <Skeleton className='h-11 w-full' />
                 </div>
-                <div className='flex min-w-0 flex-1 flex-col justify-between gap-2 sm:flex-row sm:items-start'>
-                  <div className='min-w-0'>
-                    <p className='font-heading text-lg font-medium text-foreground'>
-                      {line.product.name}
-                    </p>
-                    <p className='mt-1 text-xs tracking-[0.12em] text-muted-foreground uppercase'>
-                      Size {line.line.size} · {line.line.color} · Qty{' '}
-                      {line.line.quantity}
-                    </p>
-                  </div>
-                  <div className='text-left sm:text-right'>
-                    <p className='text-sm font-medium text-foreground'>
-                      {formatMoney(line.lineTotalMinor)}
-                    </p>
-                    {line.line.quantity > 1 ? (
-                      <p className='mt-0.5 text-xs text-muted-foreground'>
-                        {formatMoney(line.unitPriceMinor)} each
-                      </p>
-                    ) : null}
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
+                <Skeleton className='h-12 w-full' />
+              </div>
+            ) : activeSession && stripePromise ? (
+              <Elements
+                key={activeSession.clientSecret}
+                stripe={stripePromise}
+                options={{
+                  clientSecret: activeSession.clientSecret,
+                  appearance: STRIPE_APPEARANCE,
+                }}
+              >
+                <StripePaymentForm
+                  orderId={activeSession.orderId}
+                  amountMinor={activeSession.amountMinor}
+                  currency={activeSession.currency}
+                />
+              </Elements>
+            ) : null}
+          </div>
         </div>
       </div>
 
       <aside className='border border-border bg-card p-6 sm:p-8'>
-        <h2 className='font-heading text-2xl font-medium text-foreground'>
-          Summary
-        </h2>
-
-        <dl className='mt-6 space-y-3 border-b border-border pb-6 text-sm'>
-          <div className='flex items-center justify-between text-muted-foreground'>
-            <dt>Subtotal</dt>
-            <dd className='text-foreground'>{formatMoney(subtotalMinor)}</dd>
-          </div>
-          <div className='flex items-center justify-between text-muted-foreground'>
-            <dt>Payment</dt>
-            <dd>Simulated ($0 charged)</dd>
-          </div>
-        </dl>
-
-        <div className='mt-6 flex items-baseline justify-between'>
-          <span className='text-xs font-medium tracking-[0.16em] text-muted-foreground uppercase'>
-            Order total (USD)
-          </span>
-          <span className='font-heading text-2xl font-medium text-foreground'>
-            {formatMoney(subtotalMinor)}
+        <div className='flex items-center justify-between border-b border-border pb-4'>
+          <h2 className='font-heading text-2xl font-medium text-foreground'>
+            Order summary
+          </h2>
+          <span className='text-xs tracking-[0.14em] text-muted-foreground uppercase'>
+            {itemCount} {itemCount === 1 ? 'item' : 'items'}
           </span>
         </div>
 
-        {errorMessage ? (
-          <div
-            role='alert'
-            className='mt-5 border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive'
-          >
-            {errorMessage}
+        <ul className='divide-y divide-border border-b border-border'>
+          {items.map((line) => (
+            <li
+              key={line.key}
+              className='flex gap-4 py-4'
+            >
+              <div className='relative aspect-3/4 w-14 shrink-0 overflow-hidden bg-muted'>
+                <Image
+                  src={line.product.images[0].src}
+                  alt={line.product.images[0].alt}
+                  fill
+                  sizes='56px'
+                  className='object-cover'
+                />
+              </div>
+              <div className='min-w-0 flex-1'>
+                <p className='font-heading text-base font-medium text-foreground'>
+                  {line.product.name}
+                </p>
+                <p className='mt-0.5 text-xs tracking-[0.1em] text-muted-foreground uppercase'>
+                  {line.line.size} · {line.line.color} · Qty{' '}
+                  {line.line.quantity}
+                </p>
+              </div>
+              <p className='shrink-0 text-sm font-medium text-foreground tabular-nums'>
+                {formatMoney(line.lineTotalMinor)}
+              </p>
+            </li>
+          ))}
+        </ul>
+
+        <dl className='mt-5 space-y-2.5 border-b border-border pb-5 text-sm'>
+          <div className='flex items-center justify-between text-muted-foreground'>
+            <dt>Subtotal</dt>
+            <dd className='text-foreground tabular-nums'>
+              {formatMoney(subtotalMinor)}
+            </dd>
           </div>
-        ) : null}
+          <div className='flex items-center justify-between text-muted-foreground'>
+            <dt>Shipping</dt>
+            <dd>Complimentary</dd>
+          </div>
+        </dl>
 
-        <Button
-          type='button'
-          disabled={isSubmitting}
-          aria-busy={isSubmitting}
-          onClick={handlePlaceDemoOrder}
-          className='mt-6 h-12 w-full rounded-none text-xs tracking-[0.16em] uppercase motion-reduce:transition-none motion-reduce:active:translate-y-0'
-        >
-          {isSubmitting ? 'Saving demo order...' : 'Place demo order'}
-        </Button>
-
-        <p className='mt-4 text-center text-xs leading-relaxed text-muted-foreground'>
-          Final prices are verified on the server from the Atelier catalogue
-          before saving.
-        </p>
+        <div className='mt-5 flex items-baseline justify-between'>
+          <span className='text-xs font-medium tracking-[0.16em] text-muted-foreground uppercase'>
+            Total (USD)
+          </span>
+          <span className='font-heading text-2xl font-medium text-foreground tabular-nums'>
+            {formatMoney(subtotalMinor)}
+          </span>
+        </div>
       </aside>
     </div>
   );

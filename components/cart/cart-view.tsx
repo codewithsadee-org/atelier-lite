@@ -147,8 +147,8 @@ export function CartView() {
         </div>
 
         <p className='mt-4 text-xs leading-relaxed text-muted-foreground'>
-          Cart contents are stored locally in this browser. Checkout is a
-          simulated demonstration — no payment is collected.
+          Cart contents are stored locally in this browser. Checkout is
+          processed securely via Stripe (Test Mode).
         </p>
 
         <div className='mt-6 flex flex-col gap-3'>

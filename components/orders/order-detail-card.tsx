@@ -18,10 +18,22 @@ export function formatOrderDate(isoString: string): string {
 }
 
 export function formatOrderStatus(status: string): string {
-  if (status === 'demo_completed') {
-    return 'Demo completed';
+  switch (status) {
+    case 'paid':
+      return 'Paid';
+    case 'pending_payment':
+      return 'Pending payment';
+    case 'processing':
+      return 'Processing';
+    case 'payment_failed':
+      return 'Payment failed';
+    case 'cancelled':
+      return 'Cancelled';
+    case 'demo_completed':
+      return 'Demo completed';
+    default:
+      return status.replaceAll('_', ' ');
   }
-  return status.replaceAll('_', ' ');
 }
 
 export function OrderDetailCard({ order }: { order: OrderDetailDto }) {
@@ -109,8 +121,12 @@ export function OrderDetailCard({ order }: { order: OrderDetailDto }) {
             </dd>
           </div>
           <div className='flex items-center justify-between text-muted-foreground'>
-            <dt>Payment collected</dt>
-            <dd>Simulated ($0.00)</dd>
+            <dt>Payment status</dt>
+            <dd className='text-foreground'>
+              {order.status === 'demo_completed'
+                ? 'Simulated ($0.00)'
+                : formatOrderStatus(order.status)}
+            </dd>
           </div>
           <div className='flex items-baseline justify-between border-t border-border pt-3'>
             <dt className='text-xs font-medium tracking-[0.16em] text-muted-foreground uppercase'>
@@ -122,10 +138,19 @@ export function OrderDetailCard({ order }: { order: OrderDetailDto }) {
           </div>
         </dl>
 
+        {order.failureMessage ? (
+          <p
+            role='alert'
+            className='mt-6 border border-destructive/40 bg-destructive/5 px-4 py-3 text-xs leading-relaxed text-destructive'
+          >
+            {order.failureMessage}
+          </p>
+        ) : null}
+
         <p className='mt-6 border-t border-border pt-4 text-xs leading-relaxed text-muted-foreground'>
-          Demonstration order — item names, variants, and prices reflect
-          purchase-time snapshots saved in Appwrite TablesDB. No real payment
-          was processed.
+          {order.status === 'demo_completed'
+            ? 'Legacy demonstration order — item names, variants, and prices reflect purchase-time snapshots saved in Appwrite TablesDB.'
+            : 'Item names, variants, and prices reflect purchase-time snapshots verified on the server and saved in Appwrite TablesDB.'}
         </p>
       </div>
     </div>
