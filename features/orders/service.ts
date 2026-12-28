@@ -19,6 +19,7 @@ import {
 } from './status';
 import {
   CANCELLED_ORDER_STATUS,
+  DEMO_ORDER_STATUS,
   PAID_ORDER_STATUS,
   PAYMENT_FAILED_STATUS,
   PROCESSING_PAYMENT_STATUS,
@@ -430,36 +431,7 @@ export async function processStripePaymentIntentWebhook(event: Stripe.Event): Pr
     }
   }
 
-  // Record event atomically for idempotent deduplication before mutating order.
-  try {
-    await tablesDB.createRow<StripeEventRow>({
-      databaseId: config.databaseId,
-      tableId: config.stripeEventsTableId,
-      rowId: ID.unique(),
-      data: {
-        eventId: event.id,
-        eventType: event.type,
-        orderId: orderRow?.$id ?? null,
-        processedAt: new Date().toISOString(),
-      },
-    });
-  } catch (error) {
-    if (error instanceof AppwriteException && error.code === 409) {
-      return {
-        duplicate: true,
-        handled: true,
-        orderId: orderRow?.$id ?? null,
-        status: orderRow?.status ?? null,
-      };
-    }
-    throw error;
-  }
-
-  if (!orderRow) {
-    return { duplicate: false, handled: false, orderId: null, status: null };
-  }
-
-  if (targetStatus === PAID_ORDER_STATUS) {
+  if (orderRow && targetStatus === PAID_ORDER_STATUS) {
     const verification = verifyPaymentIntentMatchesOrder(orderRow, {
       amount: paymentIntent.amount,
       currency: paymentIntent.currency,
@@ -477,45 +449,107 @@ export async function processStripePaymentIntentWebhook(event: Stripe.Event): Pr
     }
   }
 
-  const transition = resolveNextOrderStatus(orderRow.status, targetStatus);
-  if (!transition.shouldUpdate) {
-    return {
-      duplicate: false,
-      handled: true,
-      orderId: orderRow.$id,
-      status: orderRow.status,
-    };
+  const transition = orderRow
+    ? resolveNextOrderStatus(orderRow.status, targetStatus)
+    : null;
+
+  const updateData: Record<string, string | null> | null =
+    orderRow && transition?.shouldUpdate
+      ? {
+          status: transition.nextStatus,
+          stripePaymentIntentId: paymentIntent.id,
+          ...(transition.nextStatus === PAID_ORDER_STATUS
+            ? { paidAt: new Date().toISOString(), failureMessage: null }
+            : transition.nextStatus === PAYMENT_FAILED_STATUS
+              ? {
+                  failureMessage: (
+                    paymentIntent.last_payment_error?.message ??
+                    'Payment failed. Please try another payment method.'
+                  ).slice(0, 500),
+                }
+              : transition.nextStatus === PROCESSING_PAYMENT_STATUS
+                ? { failureMessage: null }
+                : {}),
+        }
+      : null;
+
+  // Record the Stripe event and conditionally update the order atomically so
+  // transient DB failures roll back (allowing Stripe retries) and late
+  // non-paid events can never overwrite a paid/terminal order.
+  const transaction = await tablesDB.createTransaction();
+  let committed = false;
+
+  try {
+    await tablesDB.createRow<StripeEventRow>({
+      databaseId: config.databaseId,
+      tableId: config.stripeEventsTableId,
+      rowId: ID.unique(),
+      transactionId: transaction.$id,
+      data: {
+        eventId: event.id,
+        eventType: event.type,
+        orderId: orderRow?.$id ?? null,
+        processedAt: new Date().toISOString(),
+      },
+    });
+
+    if (orderRow && transition?.shouldUpdate && updateData) {
+      const updateQueries = [
+        Query.equal('$id', orderRow.$id),
+        Query.notEqual('status', PAID_ORDER_STATUS),
+        Query.notEqual('status', DEMO_ORDER_STATUS),
+      ];
+      if (transition.nextStatus !== PAID_ORDER_STATUS) {
+        updateQueries.push(Query.notEqual('status', CANCELLED_ORDER_STATUS));
+      }
+
+      await tablesDB.updateRows<OrderRow>({
+        databaseId: config.databaseId,
+        tableId: config.ordersTableId,
+        queries: updateQueries,
+        data: updateData,
+        transactionId: transaction.$id,
+      });
+    }
+
+    await tablesDB.updateTransaction({
+      transactionId: transaction.$id,
+      commit: true,
+    });
+    committed = true;
+  } catch (error) {
+    if (!committed) {
+      try {
+        await tablesDB.updateTransaction({
+          transactionId: transaction.$id,
+          rollback: true,
+        });
+      } catch {
+        // Best-effort rollback if the transaction already closed.
+      }
+    }
+
+    if (error instanceof AppwriteException && error.code === 409) {
+      return {
+        duplicate: true,
+        handled: true,
+        orderId: orderRow?.$id ?? null,
+        status: orderRow?.status ?? null,
+      };
+    }
+
+    throw error;
   }
 
-  const updateData: Record<string, string | null> = {
-    status: transition.nextStatus,
-    stripePaymentIntentId: paymentIntent.id,
-  };
-
-  if (transition.nextStatus === PAID_ORDER_STATUS) {
-    updateData.paidAt = new Date().toISOString();
-    updateData.failureMessage = null;
-  } else if (transition.nextStatus === PAYMENT_FAILED_STATUS) {
-    const rawMessage =
-      paymentIntent.last_payment_error?.message ??
-      'Payment failed. Please try another payment method.';
-    updateData.failureMessage = rawMessage.slice(0, 500);
-  } else if (transition.nextStatus === PROCESSING_PAYMENT_STATUS) {
-    updateData.failureMessage = null;
+  if (!orderRow) {
+    return { duplicate: false, handled: false, orderId: null, status: null };
   }
-
-  await tablesDB.updateRow<OrderRow>({
-    databaseId: config.databaseId,
-    tableId: config.ordersTableId,
-    rowId: orderRow.$id,
-    data: updateData,
-  });
 
   return {
     duplicate: false,
     handled: true,
     orderId: orderRow.$id,
-    status: transition.nextStatus,
+    status: transition?.shouldUpdate ? transition.nextStatus : orderRow.status,
   };
 }
 
