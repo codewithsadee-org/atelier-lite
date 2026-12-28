@@ -16,9 +16,22 @@ Core behavior:
 
 ### Appwrite
 
-Create an Appwrite project and one TablesDB database. Create the `orders` and `order_items` tables using `docs/DATA_MODEL.md`.
+Create an Appwrite project and one TablesDB database (`atelier-orders`). Create the `orders` (including `stripePaymentIntentId`, `paidAt`, `failureMessage`, and unique index `idx_orders_stripe_pi`), `order_items`, and `stripe_events` (`eventId` unique index `idx_stripe_events_event_id`, `eventType`, `orderId`, `processedAt`) tables.
 
-Use the Appwrite Node Server SDK from server-only code. Create an API key with the smallest practical set of permissions for creating, querying, and reading the required rows. Record the endpoint, project ID, database ID, and table IDs in local environment configuration.
+Use the Appwrite Node Server SDK from server-only code. Create an API key with the smallest practical set of permissions for creating, querying, updating, and reading the required rows. Record the endpoint, project ID, database ID, and table IDs in local environment configuration.
+
+### Stripe (Test Mode)
+
+Configure Stripe in **Test Mode** using a Restricted API Key (`rk_test_...`) with PaymentIntents read/write permissions where possible, alongside your publishable key (`pk_test_...`).
+
+For deployed environments (Vercel Preview / Production), create a Stripe Test Mode webhook endpoint pointing to `https://<your-vercel-domain>/api/webhooks/stripe` subscribed to:
+
+- `payment_intent.succeeded`
+- `payment_intent.processing`
+- `payment_intent.payment_failed`
+- `payment_intent.canceled`
+
+Store the resulting signing secret (`whsec_...`) in `STRIPE_WEBHOOK_SECRET`.
 
 ### Vercel
 
@@ -38,6 +51,10 @@ Create `.env.example` with variable names and safe placeholders only. Keep actua
 | `APPWRITE_DATABASE_ID` | Server-only configuration | TablesDB database identifier |
 | `APPWRITE_ORDERS_TABLE_ID` | Server-only configuration | Orders table identifier |
 | `APPWRITE_ORDER_ITEMS_TABLE_ID` | Server-only configuration | Order items table identifier |
+| `APPWRITE_STRIPE_EVENTS_TABLE_ID` | Server-only configuration | Stripe webhook deduplication table identifier (`stripe_events`) |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Public | Stripe Test Mode publishable key (`pk_test_...`) for `<PaymentElement />` |
+| `STRIPE_SECRET_KEY` | Server-only secret | Stripe Test Mode secret or restricted API key (`rk_test_...` / `sk_test_...`) |
+| `STRIPE_WEBHOOK_SECRET` | Server-only secret | Stripe webhook endpoint signing secret (`whsec_...`) |
 | `APP_URL` | Server-only configuration | Canonical application origin when needed |
 
 Only variables that the chosen SDK and implementation actually require should be added. Do not add unused credentials or secrets.

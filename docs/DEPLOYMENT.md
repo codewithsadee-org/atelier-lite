@@ -11,11 +11,12 @@ Use separate configuration for local development, Vercel Preview, and Vercel Pro
 - [ ] Type checking and tests pass.
 - [ ] Browser customer journey passes.
 - [ ] Clerk development and production application settings are understood.
-- [ ] Appwrite production database and tables match `docs/DATA_MODEL.md`.
+- [ ] Appwrite production database and tables (`orders`, `order_items`, `stripe_events`) match the schema.
 - [ ] Appwrite API key is restricted to the required capabilities.
-- [ ] All environment variables are configured in the correct Vercel environments.
-- [ ] No secrets are committed.
-- [ ] The checkout disclosure clearly states that no payment is collected.
+- [ ] Stripe Test Mode keys (`NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`) are configured in Vercel and the webhook endpoint points to `https://<your-vercel-domain>/api/webhooks/stripe`.
+- [ ] All environment variables (Clerk, Appwrite, Stripe) are configured in the correct Vercel environments.
+- [ ] No secrets are committed or leaked in `.next/static`.
+- [ ] The checkout disclosure clearly states Stripe Test Mode processing.
 
 ## 3. Vercel setup
 
@@ -23,10 +24,10 @@ Use separate configuration for local development, Vercel Preview, and Vercel Pro
 2. Confirm the framework is detected as Next.js.
 3. Confirm the correct project root if the application is in a subdirectory.
 4. Set the build/install behavior according to the existing pnpm lockfile and repository scripts.
-5. Add the Clerk and Appwrite environment variables for Preview and Production.
-6. Deploy a Preview environment first.
-7. Run the full customer journey against Preview.
-8. Promote/deploy to Production after verification.
+5. Add the Clerk, Appwrite, and Stripe environment variables for Preview and Production.
+6. Deploy a Preview environment first and register `https://<preview-domain>/api/webhooks/stripe` in Stripe Test Mode (or copy its `whsec_...` signing secret to `STRIPE_WEBHOOK_SECRET` and redeploy).
+7. Run the full customer journey (including Stripe test card `4242...` + webhook status update) against Preview.
+8. Promote/deploy to Production after verification and register `https://<production-domain>/api/webhooks/stripe`.
 
 ## 4. Environment configuration
 

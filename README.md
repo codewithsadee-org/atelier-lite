@@ -20,7 +20,8 @@ The primary purpose is to demonstrate how an AI coding agent can work through a 
 | Language | TypeScript with strict checking |
 | Styling | Tailwind CSS and shadcn/ui |
 | Authentication | Clerk: sign-up, sign-in, sign-out, session-aware account pages |
-| Data persistence | Appwrite TablesDB |
+| Payments | Stripe Test Mode: Custom Payment Element (`@stripe/react-stripe-js`) + PaymentIntents + signed webhooks |
+| Data persistence | Appwrite TablesDB (`orders`, `order_items`, `stripe_events`) |
 | Appwrite access | Node Server SDK from server-only modules |
 | Catalogue | Static, typed TypeScript data |
 | Cart | Browser `localStorage` |
@@ -40,11 +41,12 @@ Do not silently replace these decisions. Any material change requires the projec
 4. Add the selected variant to the cart.
 5. Refresh the page and confirm that the cart remains available in the same browser.
 6. Continue to checkout and authenticate with Clerk when necessary.
-7. Review the cart and confirm a clearly labelled demo purchase.
-8. The server validates the requested products and variants, recalculates the total, and saves the order and item snapshots in Appwrite.
-9. View the confirmation and find the order in the signed-in customer’s order history.
+7. Review the cart and enter test payment details via Stripe's inline `<PaymentElement />`.
+8. `POST /api/checkout/payment-intent` validates the requested products and variants, recalculates the USD total on the server, creates/reuses an idempotent `pending_payment` order in Appwrite, and returns a Stripe `PaymentIntent` `clientSecret`.
+9. `POST /api/webhooks/stripe` verifies the raw-body Stripe signature, deduplicates events in `stripe_events`, verifies amount/currency, and transitions order status (`paid`, `processing`, `payment_failed`, `cancelled`).
+10. View server-verified confirmation at `/checkout/success/[orderId]` (clearing purchased cart lines only once `paid`) and review customer-scoped history at `/account/orders`.
 
-**A demo purchase does not collect money.** The interface must make this clear before the customer confirms the order.
+**Payments run in Stripe Test Mode by default.** Never commit real or live API keys.
 
 ## Scope
 
@@ -108,7 +110,7 @@ Do not assume a script exists before checking `package.json`. Never commit `.env
 
 ## Current implementation status
 
-This repository is a specification for the intended demo. It does not assert that the application, Clerk instance, Appwrite project, or Vercel deployment already exists. The coding agent must inspect the implementation repository and report its baseline before making changes.
+All core milestones (visual foundation, static catalogue, local cart, Clerk auth, Appwrite TablesDB order persistence, editorial UI motion/skeletons, and Stripe Test Mode Payment Element + verified webhook integration) are implemented and verified with automated checks (`pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build`). See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for Vercel deployment and Stripe webhook setup.
 
 ## Official technical references
 
