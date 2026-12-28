@@ -16,6 +16,40 @@ import { buttonVariants } from '@/components/ui/button';
 import { useCart } from '@/features/cart/cart-context';
 import type { OrderDetailDto } from '@/features/orders/types';
 
+const CLEARED_ORDERS_STORAGE_KEY = 'atelier_cleared_order_ids_v1';
+const MAX_CLEARED_ORDER_IDS = 50;
+
+function hasOrderBeenCleared(orderId: string): boolean {
+  try {
+    const raw = window.localStorage.getItem(CLEARED_ORDERS_STORAGE_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.includes(orderId);
+  } catch {
+    return false;
+  }
+}
+
+function markOrderCleared(orderId: string): void {
+  try {
+    const raw = window.localStorage.getItem(CLEARED_ORDERS_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    const list: string[] = Array.isArray(parsed)
+      ? parsed.filter((id): id is string => typeof id === 'string')
+      : [];
+    if (!list.includes(orderId)) {
+      list.push(orderId);
+    }
+    const trimmed = list.slice(-MAX_CLEARED_ORDER_IDS);
+    window.localStorage.setItem(
+      CLEARED_ORDERS_STORAGE_KEY,
+      JSON.stringify(trimmed),
+    );
+  } catch {
+    // Ignore storage errors in restricted environments.
+  }
+}
+
 type CheckoutSuccessWatcherProps = {
   initialOrder: OrderDetailDto;
 };
@@ -38,6 +72,12 @@ export function CheckoutSuccessWatcher({
       return;
     }
     clearedCartRef.current = true;
+
+    if (hasOrderBeenCleared(order.id)) {
+      return;
+    }
+
+    markOrderCleared(order.id);
     consumePurchasedLines(
       order.items.map((item) => ({
         productId: item.productId,
@@ -51,7 +91,7 @@ export function CheckoutSuccessWatcher({
     } catch {
       // Ignore storage errors in restricted environments.
     }
-  }, [consumePurchasedLines, isPaid, order.items]);
+  }, [consumePurchasedLines, isPaid, order.id, order.items]);
 
   useEffect(() => {
     if (!isSettling) {
