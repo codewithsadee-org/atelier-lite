@@ -22,6 +22,7 @@ import {
   DEMO_ORDER_STATUS,
   PAID_ORDER_STATUS,
   PAYMENT_FAILED_STATUS,
+  PENDING_PAYMENT_STATUS,
   PROCESSING_PAYMENT_STATUS,
   type OrderDetailDto,
   type OrderItemDto,
@@ -155,6 +156,8 @@ async function ensurePaymentIntentForOrder(
     };
   }
 
+  let canceledIntentId: string | null = null;
+
   if (orderRow.stripePaymentIntentId) {
     const existingPi = await stripe.paymentIntents.retrieve(
       orderRow.stripePaymentIntentId,
@@ -175,7 +178,15 @@ async function ensurePaymentIntentForOrder(
         alreadyPaid: false,
       };
     }
+
+    if (existingPi.status === 'canceled') {
+      canceledIntentId = existingPi.id;
+    }
   }
+
+  const idempotencyKey = canceledIntentId
+    ? `pi_${orderRow.$id}_${orderRow.checkoutKey}_retry_${canceledIntentId}`
+    : `pi_${orderRow.$id}_${orderRow.checkoutKey}`;
 
   const paymentIntent = await stripe.paymentIntents.create(
     {
@@ -190,7 +201,7 @@ async function ensurePaymentIntentForOrder(
       },
     },
     {
-      idempotencyKey: `pi_${orderRow.$id}_${orderRow.checkoutKey}`,
+      idempotencyKey,
     },
   );
 
@@ -199,13 +210,19 @@ async function ensurePaymentIntentForOrder(
   }
 
   const { tablesDB, config } = createTablesDBClient();
+  const updateOrderData: Record<string, string | null> = {
+    stripePaymentIntentId: paymentIntent.id,
+  };
+  if (canceledIntentId && orderRow.status === CANCELLED_ORDER_STATUS) {
+    updateOrderData.status = PENDING_PAYMENT_STATUS;
+    updateOrderData.failureMessage = null;
+  }
+
   await tablesDB.updateRow<OrderRow>({
     databaseId: config.databaseId,
     tableId: config.ordersTableId,
     rowId: orderRow.$id,
-    data: {
-      stripePaymentIntentId: paymentIntent.id,
-    },
+    data: updateOrderData,
   });
 
   return {
